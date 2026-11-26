@@ -6,18 +6,11 @@
     " N "
   ],
   "key": {
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "F": {
-      "item": "indexer:base_filter"
-    },
-    "N": {
-      "item": "minecraft:name_tag"
-    }
+    "R": "minecraft:redstone",
+    "F": "indexer:base_filter",
+    "N": "minecraft:name_tag"
   },
   "result": {
     "id": "indexer:custom_tag_blocker"
   }
 }
-

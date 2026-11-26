@@ -7,6 +7,7 @@ import com.agustinbenitez.indexer.screen.DropBoxScreen;
 import com.agustinbenitez.indexer.screen.IndexerConnectorScreen;
 import com.agustinbenitez.indexer.screen.IndexerControllerNetworkScreen;
 import com.agustinbenitez.indexer.screen.IndexerManagerScreen;
+import com.agustinbenitez.indexer.util.ClientHooks;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -16,6 +17,12 @@ public class ClientSetup implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        ClientHooks.openManualScreen = ClientSetup::openManualScreen;
+        ClientHooks.openCustomTagFilterScreen = ClientSetup::openCustomTagFilterScreen;
+        ClientHooks.openNameFilterScreen = ClientSetup::openNameFilterScreen;
+        ClientHooks.openAttributeFilterScreen = ClientSetup::openAttributeFilterScreen;
+        ClientHooks.sendToServer = ClientPlayNetworking::send;
+
         // Registrar la pantalla de red del controlador
         MenuScreens.register(ModMenuTypes.INDEXER_CONTROLLER_NETWORK_MENU, IndexerControllerNetworkScreen::new);
         // Registrar la pantalla del DropBox
@@ -32,22 +39,22 @@ public class ClientSetup implements ClientModInitializer {
     }
 
     public static void openManualScreen() {
-        net.minecraft.client.Minecraft.getInstance()
+        net.minecraft.client.Minecraft.getInstance().gui
                 .setScreen(new com.agustinbenitez.indexer.screen.IndexerManualScreen());
     }
 
     public static void openCustomTagFilterScreen(net.minecraft.world.item.ItemStack itemStack, int slotIndex) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(
+        net.minecraft.client.Minecraft.getInstance().gui.setScreen(
                 new com.agustinbenitez.indexer.screen.CustomTagFilterScreen(itemStack, slotIndex));
     }
 
     public static void openNameFilterScreen(net.minecraft.world.item.ItemStack itemStack, int slotIndex) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(
+        net.minecraft.client.Minecraft.getInstance().gui.setScreen(
                 new com.agustinbenitez.indexer.screen.NameFilterScreen(itemStack, slotIndex));
     }
 
     public static void openAttributeFilterScreen(net.minecraft.world.item.ItemStack itemStack, int slotIndex) {
-        net.minecraft.client.Minecraft.getInstance().setScreen(
+        net.minecraft.client.Minecraft.getInstance().gui.setScreen(
                 new com.agustinbenitez.indexer.screen.AttributeFilterScreen(itemStack, slotIndex));
     }
 
@@ -55,7 +62,7 @@ public class ClientSetup implements ClientModInitializer {
             ClientPlayNetworking.Context context) {
         context.client().execute(() -> {
             net.minecraft.client.Minecraft mc = context.client();
-            if (mc.screen instanceof IndexerManagerScreen screen) {
+            if (mc.gui.screen() instanceof IndexerManagerScreen screen) {
                 screen.updateItemListFromServer(payload.entries());
             }
         });
@@ -65,7 +72,7 @@ public class ClientSetup implements ClientModInitializer {
             ClientPlayNetworking.Context context) {
         context.client().execute(() -> {
             net.minecraft.client.Minecraft mc = context.client();
-            if (mc.screen instanceof IndexerControllerNetworkScreen screen) {
+            if (mc.gui.screen() instanceof IndexerControllerNetworkScreen screen) {
                 screen.updateContainerListFromServer(payload.containers());
             }
         });

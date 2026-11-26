@@ -4,6 +4,7 @@ import com.agustinbenitez.indexer.block.entity.IndexerControllerBlockEntity;
 import com.agustinbenitez.indexer.init.ModBlockEntities;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +20,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -35,7 +36,7 @@ import com.mojang.serialization.MapCodec;
 
 public class IndexerControllerBlock extends BaseEntityBlock {
     public static final MapCodec<IndexerControllerBlock> CODEC = simpleCodec(IndexerControllerBlock::new);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
     
     // Mapa para rastrear si un bloque fue roto en modo creativo
@@ -71,8 +72,8 @@ public class IndexerControllerBlock extends BaseEntityBlock {
             if (nbt.contains("UpgradeLevel") && nbt.contains("ItemsPerTransfer")) {
                 BlockEntity blockEntity = level.getBlockEntity(pos);
                 if (blockEntity instanceof IndexerControllerBlockEntity controller) {
-                    int upgradeLevel = nbt.getInt("UpgradeLevel");
-                    int itemsPerTransfer = nbt.getInt("ItemsPerTransfer");
+                    int upgradeLevel = nbt.getIntOr("UpgradeLevel", 0);
+                    int itemsPerTransfer = nbt.getIntOr("ItemsPerTransfer", 1);
                     
                     controller.setCurrentUpgradeLevel(upgradeLevel);
                     controller.setItemsPerTransfer(itemsPerTransfer);
@@ -101,37 +102,9 @@ public class IndexerControllerBlock extends BaseEntityBlock {
         return super.playerWillDestroy(level, pos, state, player);
     }
     
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (state.getBlock() != newState.getBlock()) {
-            // Verificar si el bloque fue roto en modo creativo
-            Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
-            boolean isCreativeBreak = wasCreativeBreak != null && wasCreativeBreak;
-            
-            // Solo dropear items si NO fue roto en modo creativo
-            if (!isCreativeBreak) {
-                // Obtener la BlockEntity para guardar el estado de mejoras
-                BlockEntity blockEntity = level.getBlockEntity(pos);
-                net.minecraft.world.item.ItemStack itemStack = new net.minecraft.world.item.ItemStack(this);
-                
-                if (blockEntity instanceof IndexerControllerBlockEntity controller) {
-                    // Guardar el estado de mejoras en el NBT del item
-                    int upgradeLevel = controller.getCurrentUpgradeLevel();
-                    int itemsPerTransfer = controller.getItemsPerTransfer();
-                    
-                    if (upgradeLevel > 0) {
-                        CustomData.update(DataComponents.CUSTOM_DATA, itemStack, (tag) -> {
-                            tag.putInt("UpgradeLevel", upgradeLevel);
-                            tag.putInt("ItemsPerTransfer", itemsPerTransfer);
-                        });
-                    }
-                }
-                
-                // Dropear el ítem del controlador cuando se rompe el bloque
-                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+    public static boolean consumeCreativeBreak(BlockPos pos) {
+        Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
+        return wasCreativeBreak != null && wasCreativeBreak;
     }
 
     @Override
@@ -144,7 +117,7 @@ public class IndexerControllerBlock extends BaseEntityBlock {
                 return InteractionResult.CONSUME;
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Nullable

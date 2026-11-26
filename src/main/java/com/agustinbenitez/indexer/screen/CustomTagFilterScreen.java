@@ -3,14 +3,16 @@ package com.agustinbenitez.indexer.screen;
 import com.agustinbenitez.indexer.IndexerMod;
 import com.agustinbenitez.indexer.network.CustomTagFilterPacket;
 import com.agustinbenitez.indexer.network.ModNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -53,17 +55,17 @@ public class CustomTagFilterScreen extends Screen {
         this.tagEditBox.setBordered(true);
         this.tagEditBox.setVisible(true);
         this.tagEditBox.setEditable(true);
-        this.tagEditBox.setTextColor(0xFFFFFF); // Texto blanco
-        this.tagEditBox.setTextColorUneditable(0xA0A0A0);
+        this.tagEditBox.setTextColor(0xFFFFFFFF); // Texto blanco
+        this.tagEditBox.setTextColorUneditable(0xFFA0A0A0);
         this.tagEditBox.setMaxLength(100);
         
         CustomData customData = this.filterItem.get(DataComponents.CUSTOM_DATA);
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains("custom_tag_filter")) {
-                this.tagEditBox.setValue(tag.getString("custom_tag_filter"));
+                this.tagEditBox.setValue(tag.getStringOr("custom_tag_filter", ""));
             } else if (tag.contains("custom_tag")) {
-                this.tagEditBox.setValue(tag.getString("custom_tag"));
+                this.tagEditBox.setValue(tag.getStringOr("custom_tag", ""));
             }
         }
         
@@ -96,7 +98,7 @@ public class CustomTagFilterScreen extends Screen {
         
         // Generar sugerencias basadas en items registrados
         this.suggestions = BuiltInRegistries.ITEM.keySet().stream()
-                .map(ResourceLocation::toString)
+                .map(Identifier::toString)
                 .filter(itemName -> itemName.toLowerCase().contains(text.toLowerCase()))
                 .limit(10)
                 .collect(Collectors.toList());
@@ -120,7 +122,8 @@ public class CustomTagFilterScreen extends Screen {
     }
     
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (this.tagEditBox.isFocused() && this.showSuggestions && !this.suggestions.isEmpty()) {
             if (keyCode == 264) { // Flecha abajo
                 this.selectedSuggestion = Math.min(this.selectedSuggestion + 1, this.suggestions.size() - 1);
@@ -137,38 +140,34 @@ public class CustomTagFilterScreen extends Screen {
             }
         }
         
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+
+        int guiLeft = (this.width - GUI_WIDTH) / 2;
+        int guiTop = (this.height - GUI_HEIGHT) / 2;
+
+        guiGraphics.fill(guiLeft, guiTop, guiLeft + GUI_WIDTH, guiTop + GUI_HEIGHT, 0xC0101010);
+        guiGraphics.fill(guiLeft + 1, guiTop + 1, guiLeft + GUI_WIDTH - 1, guiTop + GUI_HEIGHT - 1, 0xFF2D2D30);
     }
     
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         
         int guiLeft = (this.width - GUI_WIDTH) / 2;
         int guiTop = (this.height - GUI_HEIGHT) / 2;
         
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 500);
-        guiGraphics.fill(guiLeft, guiTop, guiLeft + GUI_WIDTH, guiTop + GUI_HEIGHT, 0xC0101010);
-        guiGraphics.fill(guiLeft + 1, guiTop + 1, guiLeft + GUI_WIDTH - 1, guiTop + GUI_HEIGHT - 1, 0xFF2D2D30);
-        guiGraphics.pose().popPose();
-        
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 600);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.pose().popPose();
-        
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 700);
         Component title = Component.translatable("gui.indexer.custom_tag_blocker.title");
-        guiGraphics.drawCenteredString(this.font, title, guiLeft + GUI_WIDTH / 2, guiTop + 20, 0xFFFFFF);
+        guiGraphics.centeredText(this.font, title, guiLeft + GUI_WIDTH / 2, guiTop + 20, 0xFFFFFFFF);
         Component instructions = Component.translatable("gui.indexer.custom_tag_blocker.instructions");
-        guiGraphics.drawString(this.font, instructions, guiLeft + 20, guiTop + 40, 0xCCCCCC, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.text(this.font, instructions, guiLeft + 20, guiTop + 40, 0xFFCCCCCC, false);
         
         if (this.showSuggestions && !this.suggestions.isEmpty()) {
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(0, 0, 750);
+            guiGraphics.nextStratum();
             int suggestionsX = this.tagEditBox.getX();
             int suggestionsY = this.tagEditBox.getY() + this.tagEditBox.getHeight() + 2;
             int suggestionsWidth = this.tagEditBox.getWidth();
@@ -183,14 +182,15 @@ public class CustomTagFilterScreen extends Screen {
                 if (i == this.selectedSuggestion) {
                     guiGraphics.fill(suggestionsX, y, suggestionsX + suggestionsWidth, y + suggestionHeight, 0xFF4A4A4A);
                 }
-                guiGraphics.drawString(this.font, suggestion, suggestionsX + 4, y + 2, 0xFFFFFF, false);
+                guiGraphics.text(this.font, suggestion, suggestionsX + 4, y + 2, 0xFFFFFFFF, false);
             }
-            guiGraphics.pose().popPose();
         }
     }
     
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
         // Verificar si se hizo clic en una sugerencia
         if (this.showSuggestions && !this.suggestions.isEmpty()) {
             int suggestionsX = this.tagEditBox.getX();
@@ -211,7 +211,7 @@ public class CustomTagFilterScreen extends Screen {
             }
         }
         
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
     
     private void confirmTag() {

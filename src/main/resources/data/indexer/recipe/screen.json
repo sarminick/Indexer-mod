@@ -5,16 +5,11 @@
     "RRR"
   ],
   "key": {
-    "P": {
-      "item": "minecraft:glass_pane"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    }
+    "P": "minecraft:glass_pane",
+    "R": "minecraft:redstone"
   },
   "result": {
     "id": "indexer:screen",
     "count": 1
   }
 }
-

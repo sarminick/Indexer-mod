@@ -7,7 +7,7 @@ import com.agustinbenitez.indexer.init.ModMenuTypes;
 import com.agustinbenitez.indexer.inventory.IndexerConnectorMenu;
 import com.agustinbenitez.indexer.util.FilterUtils;
 
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
@@ -28,12 +28,14 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 // ChestBlockEntity import removed as we now use generic Container interface
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import org.jetbrains.annotations.Nullable;
 import java.util.List;
 import java.util.ArrayList;
 
-public class IndexerConnectorBlockEntity extends RandomizableContainerBlockEntity implements ExtendedScreenHandlerFactory<ModMenuTypes.BlockPosPayload>, WorldlyContainer {
+public class IndexerConnectorBlockEntity extends RandomizableContainerBlockEntity implements ExtendedMenuProvider<ModMenuTypes.BlockPosPayload>, WorldlyContainer {
     private static final int[] SLOTS_FOR_SIDES = new int[0];
     private static final int BASE_FILTER_SLOTS = 9; // 3x3 grid of filter slots
     private static final int UPGRADED_FILTER_SLOTS = 18; // 6x3 when upgraded
@@ -72,35 +74,33 @@ public class IndexerConnectorBlockEntity extends RandomizableContainerBlockEntit
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         // Load connector level
-        if (tag.contains("ConnectorLevel")) {
-            this.connectorLevel = tag.getInt("ConnectorLevel");
-        } else {
-            this.connectorLevel = 1;
-        }
+        this.connectorLevel = input.getIntOr("ConnectorLevel", 1);
         ensureFilterCapacity();
         
         // Load filter items
         this.filterItems.clear();
-        if (tag.contains("FilterItems")) {
-            CompoundTag filterItemsTag = tag.getCompound("FilterItems");
+        var filterItemsOpt = input.child("FilterItems");
+        if (filterItemsOpt.isPresent()) {
+            ValueInput filterItemsIn = filterItemsOpt.get();
             int maxRead = UPGRADED_FILTER_SLOTS;
             for (int i = 0; i < maxRead; i++) {
-                if (filterItemsTag.contains("Item" + i)) {
-                    CompoundTag itemTag = filterItemsTag.getCompound("Item" + i);
-                    if (itemTag.contains("id")) {
-                        net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.parse(itemTag.getString("id"));
-                        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
-                        if (item != null) {
+                var itemOpt = filterItemsIn.child("Item" + i);
+                if (itemOpt.isPresent()) {
+                    ValueInput itemIn = itemOpt.get();
+                    String idStr = itemIn.getStringOr("id", "");
+                    if (!idStr.isEmpty()) {
+                        net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.parse(idStr);
+                        net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(id);
+                        if (item != null && item != net.minecraft.world.item.Items.AIR) {
                             ItemStack stack = new ItemStack(item, 1);
-                            if (itemTag.contains("custom_data")) {
-                                CompoundTag customDataTag = itemTag.getCompound("custom_data");
+                            itemIn.read("custom_data", CompoundTag.CODEC).ifPresent(customDataTag -> {
                                 net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, stack, nbt -> {
                                     nbt.merge(customDataTag);
                                 });
-                            }
+                            });
                             this.filterItems.add(stack);
                         } else {
                             this.filterItems.add(ItemStack.EMPTY);
@@ -121,44 +121,41 @@ public class IndexerConnectorBlockEntity extends RandomizableContainerBlockEntit
         ensureFilterCapacity();
         
         // Load connected container position
-        if (tag.contains("ContainerX") && tag.contains("ContainerY") && tag.contains("ContainerZ")) {
-            this.connectedContainerPos = new BlockPos(
-                    tag.getInt("ContainerX"),
-                    tag.getInt("ContainerY"),
-                    tag.getInt("ContainerZ")
-            );
+        var cx = input.getInt("ContainerX");
+        var cy = input.getInt("ContainerY");
+        var cz = input.getInt("ContainerZ");
+        if (cx.isPresent() && cy.isPresent() && cz.isPresent()) {
+            this.connectedContainerPos = new BlockPos(cx.get(), cy.get(), cz.get());
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putInt("ConnectorLevel", this.connectorLevel);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putInt("ConnectorLevel", this.connectorLevel);
         
         // Save filter items
-        CompoundTag filterItemsTag = new CompoundTag();
+        ValueOutput filterItemsOut = output.child("FilterItems");
         for (int i = 0; i < this.filterItems.size() && i < getCurrentFilterSlots(); i++) {
             ItemStack filterItem = this.filterItems.get(i);
             if (!filterItem.isEmpty()) {
-                CompoundTag itemTag = new CompoundTag();
-                net.minecraft.resources.ResourceLocation id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(filterItem.getItem());
+                ValueOutput itemOut = filterItemsOut.child("Item" + i);
+                net.minecraft.resources.Identifier id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(filterItem.getItem());
                 if (id != null) {
-                    itemTag.putString("id", id.toString());
+                    itemOut.putString("id", id.toString());
                 }
                 net.minecraft.world.item.component.CustomData customData = filterItem.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
                 if (customData != null) {
-                    itemTag.put("custom_data", customData.copyTag());
+                    itemOut.store("custom_data", CompoundTag.CODEC, customData.copyTag());
                 }
-                filterItemsTag.put("Item" + i, itemTag);
             }
         }
-        tag.put("FilterItems", filterItemsTag);
         
         // Save connected container position
         if (this.connectedContainerPos != null) {
-            tag.putInt("ContainerX", this.connectedContainerPos.getX());
-            tag.putInt("ContainerY", this.connectedContainerPos.getY());
-            tag.putInt("ContainerZ", this.connectedContainerPos.getZ());
+            output.putInt("ContainerX", this.connectedContainerPos.getX());
+            output.putInt("ContainerY", this.connectedContainerPos.getY());
+            output.putInt("ContainerZ", this.connectedContainerPos.getZ());
         }
     }
 
@@ -1295,6 +1292,26 @@ public class IndexerConnectorBlockEntity extends RandomizableContainerBlockEntit
         return this.connectorLevel >= 2 ? UPGRADED_FILTER_SLOTS : BASE_FILTER_SLOTS;
     }
 
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (this.level != null && !this.level.isClientSide() && !IndexerConnectorBlock.consumeCreativeBreak(pos)) {
+            for (ItemStack filterItem : this.filterItems) {
+                if (!filterItem.isEmpty()) {
+                    net.minecraft.world.Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), filterItem);
+                }
+            }
+
+            ItemStack itemStack = new ItemStack(com.agustinbenitez.indexer.init.ModBlocks.INDEXER_CONNECTOR);
+            if (this.connectorLevel > 1) {
+                int levelVal = this.connectorLevel;
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, itemStack, (tag) -> {
+                    tag.putInt("ConnectorLevel", levelVal);
+                });
+            }
+            net.minecraft.world.Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
+        }
+    }
+
     // --- Client sync overrides ---
     @Override
     public net.minecraft.network.protocol.Packet<net.minecraft.network.protocol.game.ClientGamePacketListener> getUpdatePacket() {
@@ -1303,17 +1320,7 @@ public class IndexerConnectorBlockEntity extends RandomizableContainerBlockEntit
 
     @Override
     public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider registries) {
-        net.minecraft.nbt.CompoundTag tag = new net.minecraft.nbt.CompoundTag();
-        saveAdditional(tag, registries);
-        return tag;
-    }
-
-    // Removed @Override as onDataPacket is not a vanilla method
-    public void onDataPacket(net.minecraft.network.Connection net, net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket pkt) {
-        net.minecraft.nbt.CompoundTag tag = pkt.getTag();
-        if (tag != null && this.level != null) {
-            this.loadAdditional(tag, this.level.registryAccess());
-        }
+        return this.saveWithoutMetadata(registries);
     }
 
     // --- WorldlyContainer Implementation ---

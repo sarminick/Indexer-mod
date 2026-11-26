@@ -6,19 +6,12 @@
     "GRG"
   ],
   "key": {
-    "G": {
-      "item": "minecraft:gold_ingot"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "I": {
-      "item": "indexer:indexer_controller"
-    }
+    "G": "minecraft:gold_ingot",
+    "R": "minecraft:redstone",
+    "I": "indexer:indexer_controller"
   },
   "result": {
     "id": "indexer:transfer_speed_upgrade_basic",
     "count": 1
   }
 }
-

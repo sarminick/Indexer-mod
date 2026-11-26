@@ -6,18 +6,11 @@
     " N "
   ],
   "key": {
-    "P": {
-      "item": "minecraft:paper"
-    },
-    "F": {
-      "item": "indexer:base_filter"
-    },
-    "N": {
-      "item": "minecraft:name_tag"
-    }
+    "P": "minecraft:paper",
+    "F": "indexer:base_filter",
+    "N": "minecraft:name_tag"
   },
   "result": {
     "id": "indexer:name_filter"
   }
 }
-

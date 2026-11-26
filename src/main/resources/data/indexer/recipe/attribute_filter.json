@@ -6,15 +6,9 @@
     " N "
   ],
   "key": {
-    "E": {
-      "item": "minecraft:enchanted_book"
-    },
-    "F": {
-      "item": "indexer:base_filter"
-    },
-    "N": {
-      "item": "minecraft:name_tag"
-    }
+    "E": "minecraft:enchanted_book",
+    "F": "indexer:base_filter",
+    "N": "minecraft:name_tag"
   },
   "result": {
     "id": "indexer:attribute_filter"

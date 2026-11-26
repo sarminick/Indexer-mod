@@ -22,8 +22,9 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.jetbrains.annotations.Nullable;
-import net.minecraft.world.level.block.state.properties.DirectionProperty;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -47,7 +48,7 @@ import com.mojang.serialization.MapCodec;
 
 public class IndexerConnectorBlock extends BaseEntityBlock {
     public static final MapCodec<IndexerConnectorBlock> CODEC = simpleCodec(IndexerConnectorBlock::new);
-    public static final DirectionProperty FACING = BlockStateProperties.HORIZONTAL_FACING;
+    public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
     public static final BooleanProperty CONNECTED = BooleanProperty.create("connected");
     private static final VoxelShape SHAPE = Block.box(0, 0, 0, 16, 16, 16);
     
@@ -78,7 +79,7 @@ public class IndexerConnectorBlock extends BaseEntityBlock {
         // Requerir contenedor lateral para poder colocar
         if (!hasAdjacentContainer(level, pos)) {
             Player player = context.getPlayer();
-            if (player != null && !level.isClientSide) {
+            if (player != null && !level.isClientSide()) {
                 player.sendSystemMessage(Component.translatable("message.indexer.connector.place_requires_container").withStyle(ChatFormatting.RED));
             }
             return null; // impedir colocación
@@ -113,8 +114,8 @@ public class IndexerConnectorBlock extends BaseEntityBlock {
     }
 
     @Override
-    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, BlockPos fromPos, boolean isMoving) {
-        super.neighborChanged(state, level, pos, block, fromPos, isMoving);
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean isMoving) {
+        super.neighborChanged(state, level, pos, block, orientation, isMoving);
         
         // Verificar si hay un contenedor adyacente
         BlockEntity entity = level.getBlockEntity(pos);
@@ -162,7 +163,7 @@ public class IndexerConnectorBlock extends BaseEntityBlock {
                 return InteractionResult.CONSUME;
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Nullable
@@ -192,7 +193,7 @@ public class IndexerConnectorBlock extends BaseEntityBlock {
             if (customData != null) {
                 net.minecraft.nbt.CompoundTag nbt = customData.copyTag();
                 if (nbt.contains("ConnectorLevel")) {
-                    int levelVal = nbt.getInt("ConnectorLevel");
+                    int levelVal = nbt.getIntOr("ConnectorLevel", 1);
                     connector.setConnectorLevel(levelVal);
                 }
             }
@@ -212,40 +213,9 @@ public class IndexerConnectorBlock extends BaseEntityBlock {
         return super.playerWillDestroy(level, pos, state, player);
     }
     
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (state.getBlock() != newState.getBlock()) {
-            // Verificar si el bloque fue roto en modo creativo
-            Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
-            boolean isCreativeBreak = wasCreativeBreak != null && wasCreativeBreak;
-            
-            // Solo dropear items si NO fue roto en modo creativo
-            if (!isCreativeBreak) {
-                BlockEntity blockEntity = level.getBlockEntity(pos);
-                if (blockEntity instanceof IndexerConnectorBlockEntity) {
-                    // Dropear el filtro si existe
-                    IndexerConnectorBlockEntity connectorEntity = (IndexerConnectorBlockEntity) blockEntity;
-                    net.minecraft.world.item.ItemStack filterItem = connectorEntity.getFilterItem(0);
-                    if (!filterItem.isEmpty()) {
-                        net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), filterItem);
-                    }
-                }
-                
-                // Dropear el ítem del conector
-                net.minecraft.world.item.ItemStack itemStack = new net.minecraft.world.item.ItemStack(this);
-                if (blockEntity instanceof IndexerConnectorBlockEntity connectorEntity) {
-                    // Guardar nivel del conector en el NBT del item
-                    int connectorLevel = connectorEntity.getConnectorLevel();
-                    if (connectorLevel > 1) {
-                        CustomData.update(DataComponents.CUSTOM_DATA, itemStack, (tag) -> {
-                            tag.putInt("ConnectorLevel", connectorLevel);
-                        });
-                    }
-                }
-                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+    public static boolean consumeCreativeBreak(BlockPos pos) {
+        Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
+        return wasCreativeBreak != null && wasCreativeBreak;
     }
 
     // Método para verificar si hay un contenedor adyacente (solo laterales)

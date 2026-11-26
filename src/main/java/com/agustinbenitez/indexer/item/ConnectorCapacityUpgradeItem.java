@@ -9,22 +9,24 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import java.util.List;
+import java.util.function.Consumer;
 
 public class ConnectorCapacityUpgradeItem extends Item {
     public ConnectorCapacityUpgradeItem(Properties properties) {
         super(properties);
     }
 
+    @SuppressWarnings("deprecation")
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.indexer.connector_capacity_upgrade.tooltip").withStyle(ChatFormatting.GRAY));
+    public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
+        tooltipAdder.accept(Component.translatable("item.indexer.connector_capacity_upgrade.tooltip").withStyle(ChatFormatting.GRAY));
         int remainingUses = stack.getMaxDamage() - stack.getDamageValue();
-        tooltip.add(Component.translatable("item.indexer.connector_capacity_upgrade.uses_info", remainingUses).withStyle(ChatFormatting.AQUA));
-        super.appendHoverText(stack, context, tooltip, flag);
+        tooltipAdder.accept(Component.translatable("item.indexer.connector_capacity_upgrade.uses_info", remainingUses).withStyle(ChatFormatting.AQUA));
+        super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
     }
 
     @Override

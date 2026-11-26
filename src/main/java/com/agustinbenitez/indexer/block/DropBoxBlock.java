@@ -58,7 +58,7 @@ public class DropBoxBlock extends BaseEntityBlock {
                 throw new IllegalStateException("Our Container provider is missing!");
             }
         }
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -86,26 +86,9 @@ public class DropBoxBlock extends BaseEntityBlock {
         creativeModeBreaks.put(pos, player.getAbilities().instabuild);
         return super.playerWillDestroy(level, pos, state, player);
     }
-    
-    @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (state.getBlock() != newState.getBlock()) {
-            // Verificar si el bloque fue roto en modo creativo
-            Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
-            boolean isCreativeBreak = wasCreativeBreak != null && wasCreativeBreak;
-            
-            // Solo dropear items si NO fue roto en modo creativo
-            if (!isCreativeBreak) {
-                BlockEntity blockEntity = level.getBlockEntity(pos);
-                if (blockEntity instanceof DropBoxBlockEntity) {
-                    ((DropBoxBlockEntity) blockEntity).dropContents();
-                }
-                
-                // Dropear el ítem del bloque DropBox
-                net.minecraft.world.item.ItemStack itemStack = new net.minecraft.world.item.ItemStack(this);
-                net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-            }
-        }
-        super.onRemove(state, level, pos, newState, isMoving);
+
+    public static boolean consumeCreativeBreak(BlockPos pos) {
+        Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
+        return wasCreativeBreak != null && wasCreativeBreak;
     }
 }

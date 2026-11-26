@@ -6,24 +6,13 @@
     "LLL"
   ],
   "key": {
-    "L": {
-      "item": "minecraft:leather"
-    },
-    "F": {
-      "item": "indexer:base_filter"
-    },
-    "P": {
-      "item": "minecraft:iron_pickaxe"
-    },
-    "A": {
-      "item": "minecraft:iron_axe"
-    },
-    "H": {
-      "item": "minecraft:iron_hoe"
-    }
+    "L": "minecraft:leather",
+    "F": "indexer:base_filter",
+    "P": "minecraft:iron_pickaxe",
+    "A": "minecraft:iron_axe",
+    "H": "minecraft:iron_hoe"
   },
   "result": {
     "id": "indexer:tools_filter"
   }
 }
-

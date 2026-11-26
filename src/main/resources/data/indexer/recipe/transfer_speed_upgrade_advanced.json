@@ -6,16 +6,11 @@
     "DDD"
   ],
   "key": {
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "U": {
-      "item": "indexer:transfer_speed_upgrade_copper"
-    }
+    "D": "minecraft:diamond",
+    "U": "indexer:transfer_speed_upgrade_copper"
   },
   "result": {
     "id": "indexer:transfer_speed_upgrade_advanced",
     "count": 1
   }
 }
-

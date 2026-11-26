@@ -6,19 +6,12 @@
     "DDD"
   ],
   "key": {
-    "D": {
-      "item": "minecraft:diamond"
-    },
-    "R": {
-      "item": "minecraft:repeater"
-    },
-    "C": {
-      "item": "indexer:indexer_connector"
-    }
+    "D": "minecraft:diamond",
+    "R": "minecraft:repeater",
+    "C": "indexer:indexer_connector"
   },
   "result": {
     "id": "indexer:connector_capacity_upgrade",
     "count": 1
   }
 }
-

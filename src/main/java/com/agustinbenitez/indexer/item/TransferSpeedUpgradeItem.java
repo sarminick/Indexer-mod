@@ -12,10 +12,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import java.util.List;
+import java.util.function.Consumer;
 
 public class TransferSpeedUpgradeItem extends Item {
     private final int upgradeLevel;
@@ -27,13 +28,14 @@ public class TransferSpeedUpgradeItem extends Item {
         this.transferRate = transferRate;
     }
 
+    @SuppressWarnings("deprecation")
     @Override
-    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.indexer.transfer_speed_upgrade.tooltip").withStyle(ChatFormatting.GRAY));
-        tooltip.add(Component.translatable("item.indexer.transfer_speed_upgrade.transfers_info", transferRate).withStyle(ChatFormatting.GOLD));
-        tooltip.add(Component.translatable("item.indexer.transfer_speed_upgrade.usage").withStyle(ChatFormatting.AQUA));
-        tooltip.add(Component.translatable("item.indexer.transfer_speed_upgrade.single_use").withStyle(ChatFormatting.RED));
-        super.appendHoverText(stack, context, tooltip, flag);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
+        tooltipAdder.accept(Component.translatable("item.indexer.transfer_speed_upgrade.tooltip").withStyle(ChatFormatting.GRAY));
+        tooltipAdder.accept(Component.translatable("item.indexer.transfer_speed_upgrade.transfers_info", transferRate).withStyle(ChatFormatting.GOLD));
+        tooltipAdder.accept(Component.translatable("item.indexer.transfer_speed_upgrade.usage").withStyle(ChatFormatting.AQUA));
+        tooltipAdder.accept(Component.translatable("item.indexer.transfer_speed_upgrade.single_use").withStyle(ChatFormatting.RED));
+        super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
     }
 
     @Override

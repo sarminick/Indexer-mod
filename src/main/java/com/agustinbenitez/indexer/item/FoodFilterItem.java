@@ -4,9 +4,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class FoodFilterItem extends Item {
     
@@ -14,10 +15,11 @@ public class FoodFilterItem extends Item {
         super(properties);
     }
     
+    @SuppressWarnings("deprecation")
     @Override
-    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltipComponents, TooltipFlag isAdvanced) {
-        tooltipComponents.add(Component.translatable("item.indexer.food_filter.tooltip"));
-        tooltipComponents.add(Component.translatable("item.indexer.food_filter.description"));
-        super.appendHoverText(stack, context, tooltipComponents, isAdvanced);
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag isAdvanced) {
+        tooltipAdder.accept(Component.translatable("item.indexer.food_filter.tooltip"));
+        tooltipAdder.accept(Component.translatable("item.indexer.food_filter.description"));
+        super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, isAdvanced);
     }
 }

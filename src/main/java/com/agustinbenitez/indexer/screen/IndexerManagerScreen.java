@@ -5,14 +5,16 @@ import com.agustinbenitez.indexer.network.ModNetworking;
 import com.agustinbenitez.indexer.network.RequestManagerItemsPacket;
 import com.agustinbenitez.indexer.network.ExtractItemFromManagerPacket;
 import com.agustinbenitez.indexer.IndexerMod;
-import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.ChatFormatting;
@@ -20,8 +22,6 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
-import net.minecraft.world.item.TieredItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.ShearsItem;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -32,15 +32,15 @@ import java.util.*;
 import java.text.DecimalFormat;
 
 public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManagerMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/indexer_manager.png");
-    private static final ResourceLocation FILTER_CUANTITY_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_cuantity.png");
-    private static final ResourceLocation FILTER_AZ_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_az.png");
-    private static final ResourceLocation FILTER_BLOCK_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_block.png");
-    private static final ResourceLocation FILTER_ITEM_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_item.png");
-    private static final ResourceLocation FILTER_MOD_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_mods.png");
-    private static final ResourceLocation CONTROL_STACK_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/controllstack.png");
-    private static final ResourceLocation CONTROL_CLICK_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/controllclick.png");
-    private static final ResourceLocation CONTROL_CLICK_RIGHT_ICON = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/controllclickright.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/indexer_manager.png");
+    private static final Identifier FILTER_CUANTITY_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_cuantity.png");
+    private static final Identifier FILTER_AZ_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_az.png");
+    private static final Identifier FILTER_BLOCK_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_block.png");
+    private static final Identifier FILTER_ITEM_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_item.png");
+    private static final Identifier FILTER_MOD_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/filter_mods.png");
+    private static final Identifier CONTROL_STACK_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/controllstack.png");
+    private static final Identifier CONTROL_CLICK_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/controllclick.png");
+    private static final Identifier CONTROL_CLICK_RIGHT_ICON = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/controllclickright.png");
     private static final int STATS_PANEL_WIDTH = 100;
     private EditBox searchBox;
     private final List<ItemVariantEntry> items = new ArrayList<>();
@@ -57,9 +57,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     private int filterBtnY = 0;
 
     public IndexerManagerScreen(IndexerManagerMenu menu, Inventory inv, Component title) {
-        super(menu, inv, title);
-        this.imageWidth = 176 + STATS_PANEL_WIDTH;
-        this.imageHeight = 222;
+        super(menu, inv, title, 176 + STATS_PANEL_WIDTH, 222);
     }
 
     @Override
@@ -79,8 +77,9 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
 
     @Override
-    protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
-        graphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, 176, this.imageHeight);
+    public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(graphics, mouseX, mouseY, partialTick);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0f, 0.0f, 176, this.imageHeight, 256, 256);
         int statsX = this.leftPos + 176;
         int panelBottom = this.topPos + (int)(this.imageHeight * 0.8f);
         graphics.fill(statsX, this.topPos, statsX + STATS_PANEL_WIDTH, panelBottom, 0xC0101010);
@@ -88,9 +87,8 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
 
     @Override
-    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(graphics, mouseX, mouseY, partialTick);
-        super.render(graphics, mouseX, mouseY, partialTick);
+    public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(graphics, mouseX, mouseY, partialTick);
 
         boolean isConnected = this.menu.isControllerConnected();
         if (this.searchBox != null) {
@@ -106,8 +104,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             int textWidth = this.font.width(errorText);
             int tx = areaX + (areaW - textWidth) / 2;
             int ty = areaY + 20;
-            graphics.drawString(this.font, errorText, tx, ty, 0xFF5555, false);
-            super.renderTooltip(graphics, mouseX, mouseY);
+            graphics.text(this.font, errorText, tx, ty, 0xFFFF5555, false);
             return;
         }
 
@@ -131,7 +128,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             int textWidth = this.font.width(emptyText);
             int tx = areaX + (areaW - textWidth) / 2;
             int ty = areaY + 5; 
-            graphics.drawString(this.font, emptyText, tx, ty, 0xFFFFFF, false);
+            graphics.text(this.font, emptyText, tx, ty, 0xFFFFFFFF, false);
         }
 
         int areaH = 60;
@@ -161,6 +158,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             overMenu = mouseX >= menuX && mouseX <= menuX + menuW && mouseY >= menuY && mouseY <= menuY + menuH;
         }
         List<Component> tooltipToRender = null;
+        List<int[]> pendingPositions = new ArrayList<>();
         for (int i = startIndex; i < endIndex; i++) {
             ItemVariantEntry e = filtered.get(i);
             int col = idx % itemsPerRow;
@@ -168,20 +166,12 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             int ix = areaX + col * itemSpacing;
             int iy = areaY + row * itemSpacing;
             ItemStack stack = e.stack.copy();
-            graphics.renderItem(stack, ix, iy);
+            graphics.item(stack, ix, iy);
             if (e.pending && !overMenu) {
-                long gt = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : System.currentTimeMillis() / 50L;
-                int animPeriod = 20;
-                int offset = (int)((gt % animPeriod) * (16.0 / animPeriod));
-                graphics.pose().pushPose();
-                graphics.pose().translate(0, 0, 190);
-                graphics.fill(ix, iy, ix + 16, iy + 16, 0x40202020);
-                int fillHeight = Math.min(16, offset);
-                graphics.fill(ix + 1, iy + 15 - fillHeight, ix + 15, iy + 15, 0x8033AAFF);
-                graphics.pose().popPose();
+                pendingPositions.add(new int[] { ix, iy });
             }
             String countStr = formatCount(e.count);
-            graphics.renderItemDecorations(this.font, stack, ix, iy, countStr);
+            graphics.itemDecorations(this.font, stack, ix, iy, countStr);
             if (!overMenu && mouseX >= ix && mouseX < ix + 16 && mouseY >= iy && mouseY < iy + 16) {
                 tooltipToRender = new ArrayList<>();
                 boolean full = isManagerInventoryFull();
@@ -207,12 +197,8 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             // Barra del scrollbar: #2e5d70
             graphics.fill(scrollbarX + 1, thumbY, scrollbarX + scrollbarWidth - 1, thumbY + thumbHeight, 0xFF2e5d70);
         }
-        if (failTicks > 0 && failX >= 0 && failY >= 0) {
-            graphics.drawCenteredString(this.font, "X", failX, failY, 0xFF0000);
-            failTicks--;
-        }
 
-        ResourceLocation iconToRender;
+        Identifier iconToRender;
         switch (currentSort) {
             case ALFABETO: iconToRender = FILTER_AZ_ICON; break;
             case BLOCK: iconToRender = FILTER_BLOCK_ICON; break;
@@ -222,7 +208,27 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             case NONE:
             default: iconToRender = FILTER_CUANTITY_ICON; break;
         }
-        graphics.blit(iconToRender, filterBtnX, filterBtnY, 0, 0, 16, 16, 16, 16);
+        graphics.blit(RenderPipelines.GUI_TEXTURED, iconToRender, filterBtnX, filterBtnY, 0.0f, 0.0f, 16, 16, 16, 16);
+
+        if (!pendingPositions.isEmpty() || (failTicks > 0 && failX >= 0 && failY >= 0)) {
+            graphics.nextStratum();
+            if (!pendingPositions.isEmpty()) {
+                long gt = Minecraft.getInstance().level != null ? Minecraft.getInstance().level.getGameTime() : System.currentTimeMillis() / 50L;
+                int animPeriod = 20;
+                int offset = (int)((gt % animPeriod) * (16.0 / animPeriod));
+                int fillHeight = Math.min(16, offset);
+                for (int[] p : pendingPositions) {
+                    int ix = p[0];
+                    int iy = p[1];
+                    graphics.fill(ix, iy, ix + 16, iy + 16, 0x40202020);
+                    graphics.fill(ix + 1, iy + 15 - fillHeight, ix + 15, iy + 15, 0x8033AAFF);
+                }
+            }
+            if (failTicks > 0 && failX >= 0 && failY >= 0) {
+                graphics.centeredText(this.font, "X", failX, failY, 0xFFFF0000);
+                failTicks--;
+            }
+        }
 
         if (sortMenuOpen) {
             int menuX = filterBtnX - 2;
@@ -236,8 +242,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             if (menuY + menuH > this.topPos + this.imageHeight - 8) {
                 menuY = aboveY;
             }
-            graphics.pose().pushPose();
-            graphics.pose().translate(0, 0, 300);
+            graphics.nextStratum();
             graphics.fill(menuX, menuY, menuX + menuW, menuY + menuH, 0xF2202020);
             graphics.fill(menuX, menuY, menuX + menuW, menuY + 1, 0xFF2e5d70);
             graphics.fill(menuX, menuY + menuH - 1, menuX + menuW, menuY + menuH, 0xFF2e5d70);
@@ -252,25 +257,23 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             drawMenuItem(graphics, Component.translatable("gui.indexer.manager.sort_item"), menuX + 6, ty, currentSort == SortMode.ITEM, hoverItem); ty += itemH;
             boolean hoverMod = mouseX >= menuX && mouseX <= menuX + menuW && mouseY >= ty && mouseY <= ty + itemH;
             drawMenuItem(graphics, Component.translatable("gui.indexer.manager.sort_mod"), menuX + 6, ty, currentSort == SortMode.MOD, hoverMod);
-            graphics.pose().popPose();
         }
         
         if (tooltipToRender != null) {
-            graphics.renderComponentTooltip(this.font, tooltipToRender, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(this.font, tooltipToRender, mouseX, mouseY);
         }
-        super.renderTooltip(graphics, mouseX, mouseY);
     }
     
-    private void renderStats(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderStats(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         int statsX = this.leftPos + 176 + 6;
         int statsY = this.topPos + 8;
         Component statsTitle = Component.translatable("gui.indexer.stats");
-        guiGraphics.drawString(this.font, statsTitle, statsX, statsY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, statsTitle, statsX, statsY, 0xFFFFFFFF, false);
         
         if (!this.menu.isControllerConnected()) {
             statsY += 20;
             Component errorText = Component.translatable("gui.indexer.manager.controller_not_found");
-            guiGraphics.drawWordWrap(this.font, errorText, statsX, statsY, STATS_PANEL_WIDTH - 12, 0xFF5555);
+            guiGraphics.textWithWordWrap(this.font, errorText, statsX, statsY, STATS_PANEL_WIDTH - 12, 0xFFFF5555);
             return;
         }
         
@@ -290,19 +293,19 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             default: speedMultiplier = "x1"; break;
         }
         Component speedText = Component.literal("Speed: " + speedMultiplier);
-        int speedColor = upgradeLevel > 0 ? 0x55FF55 : 0xCCCCCC;
-        guiGraphics.drawString(this.font, speedText, statsX, statsY, speedColor, false);
+        int speedColor = upgradeLevel > 0 ? 0xFF55FF55 : 0xFFCCCCCC;
+        guiGraphics.text(this.font, speedText, statsX, statsY, speedColor, false);
         if (upgradeLevel > 0) {
             net.minecraft.world.item.ItemStack upgradeItem = getUpgradeItemForLevel(upgradeLevel);
             if (!upgradeItem.isEmpty()) {
                 int textWidth = this.font.width(speedText.getString());
-                guiGraphics.renderItem(upgradeItem, statsX + textWidth + 6, statsY - 2);
+                guiGraphics.item(upgradeItem, statsX + textWidth + 6, statsY - 2);
             }
         }
         
         statsY += 20;
         Component capacityTitle = Component.translatable("gui.indexer.capacity");
-        guiGraphics.drawString(this.font, capacityTitle, statsX, statsY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, capacityTitle, statsX, statsY, 0xFFFFFFFF, false);
         
         statsY += 12;
         int barWidth = 88;
@@ -327,15 +330,15 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             int percentage = (int) ((float) occupiedSlots / totalCapacity * 100);
             capacityText += " (" + percentage + "%)";
         }
-        guiGraphics.drawString(this.font, capacityText, statsX, statsY, 0xCCCCCC, false);
+        guiGraphics.text(this.font, capacityText, statsX, statsY, 0xFFCCCCCC, false);
         
         statsY += 20;
         Component containersTitle = Component.translatable("gui.indexer.connected_containers");
-        guiGraphics.drawString(this.font, containersTitle, statsX, statsY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, containersTitle, statsX, statsY, 0xFFFFFFFF, false);
         
         statsY += 12;
         Component containersCount = Component.literal(String.valueOf(connectedContainers));
-        guiGraphics.drawString(this.font, containersCount, statsX, statsY, 0xCCCCCC, false);
+        guiGraphics.text(this.font, containersCount, statsX, statsY, 0xFFCCCCCC, false);
         
         statsY += 20;
         float scale = 0.65f;
@@ -343,23 +346,23 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
         int clickH = 16;
         int stackW = 32;
         int stackH = 16;
-        guiGraphics.blit(CONTROL_STACK_ICON, statsX, statsY, 0, 0, stackW, stackH, 32, 16);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(scale, scale, 1f);
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.control.move_stack"), (int)((statsX + stackW + 6) / scale), (int)((statsY + 2) / scale), 0xFFFFFF, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CONTROL_STACK_ICON, statsX, statsY, 0.0f, 0.0f, stackW, stackH, 32, 16);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().scale(scale, scale);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.control.move_stack"), (int)((statsX + stackW + 6) / scale), (int)((statsY + 2) / scale), 0xFFFFFFFF, false);
+        guiGraphics.pose().popMatrix();
         statsY += stackH + 6;
-        guiGraphics.blit(CONTROL_CLICK_ICON, statsX, statsY, 0, 0, clickW, clickH, 16, 16);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(scale, scale, 1f);
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.control.move_one"), (int)((statsX + clickW + 6) / scale), (int)((statsY + 2) / scale), 0xFFFFFF, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CONTROL_CLICK_ICON, statsX, statsY, 0.0f, 0.0f, clickW, clickH, 16, 16);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().scale(scale, scale);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.control.move_one"), (int)((statsX + clickW + 6) / scale), (int)((statsY + 2) / scale), 0xFFFFFFFF, false);
+        guiGraphics.pose().popMatrix();
         statsY += clickH + 6;
-        guiGraphics.blit(CONTROL_CLICK_RIGHT_ICON, statsX, statsY, 0, 0, clickW, clickH, 16, 16);
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().scale(scale, scale, 1f);
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.control.cancel_stack"), (int)((statsX + clickW + 6) / scale), (int)((statsY + 2) / scale), 0xFFFFFF, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, CONTROL_CLICK_RIGHT_ICON, statsX, statsY, 0.0f, 0.0f, clickW, clickH, 16, 16);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().scale(scale, scale);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.control.cancel_stack"), (int)((statsX + clickW + 6) / scale), (int)((statsY + 2) / scale), 0xFFFFFFFF, false);
+        guiGraphics.pose().popMatrix();
     }
     
     private net.minecraft.world.item.ItemStack getUpgradeItemForLevel(int level) {
@@ -394,7 +397,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
     
     @Override
-    protected void renderLabels(GuiGraphics graphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
         // no label
     }
     
@@ -405,20 +408,21 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
     
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
+        int keyCode = event.key();
         if (this.searchBox != null && this.searchBox.isFocused()) {
             if (keyCode == 256 || keyCode == 257 || keyCode == 335) {
                 this.searchBox.setFocused(false);
                 updateSuggestion();
                 return true;
             }
-            if (Minecraft.getInstance().options.keyInventory.matches(keyCode, scanCode)) {
+            if (Minecraft.getInstance().options.keyInventory.matches(event)) {
                 return true;
             }
-            this.searchBox.keyPressed(keyCode, scanCode, modifiers);
+            this.searchBox.keyPressed(event);
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
     
     private void updateSuggestion() {
@@ -428,7 +432,9 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
     
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
         if (mouseX >= filterBtnX && mouseX <= filterBtnX + 12 && mouseY >= filterBtnY && mouseY <= filterBtnY + 12) {
             sortMenuOpen = !sortMenuOpen;
             return true;
@@ -486,7 +492,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
                     failTicks = 10;
                     return true;
                 }
-                int amount = hasShiftDown() ? Math.min(64, e.count) : Math.min(1, e.count);
+                int amount = event.hasShiftDown() ? Math.min(64, e.count) : Math.min(1, e.count);
                 requestExtract(e.stack, amount);
                 return true;
             }
@@ -507,7 +513,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
     
     @Override
@@ -530,8 +536,10 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
     
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (!draggingScrollbar) return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        if (!draggingScrollbar) return super.mouseDragged(event, dragX, dragY);
+        double mouseX = event.x();
+        double mouseY = event.y();
         int areaX = this.leftPos + 8;
         int areaY = this.topPos + 24;
         int areaW = 176 - 16;
@@ -552,13 +560,13 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
             scrollRowOffset = (pos * Math.max(1, (totalRows - visibleRows))) / track;
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
     
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         draggingScrollbar = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
 
     public void updateItemListFromServer(java.util.List<com.agustinbenitez.indexer.network.ManagerItemsUpdatePacket.Entry> data) {
@@ -627,7 +635,7 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
         if (contents != null && !contents.equals(ItemContainerContents.EMPTY)) {
             int shown = 0;
             int maxShown = 5;
-            for (ItemStack s : contents.stream().toList()) {
+            for (ItemStack s : contents.nonEmptyItemCopyStream().toList()) {
                  if (s.isEmpty()) continue;
                  if (shown < maxShown) {
                      tooltip.add(Component.literal("- " + s.getCount() + "x ").append(Component.translatable(s.getItem().getDescriptionId())).withStyle(ChatFormatting.GRAY));
@@ -662,16 +670,21 @@ public class IndexerManagerScreen extends AbstractContainerScreen<IndexerManager
     }
     
     private boolean isTool(ItemVariantEntry e) {
-        Item item = e.stack.getItem();
-        return item instanceof TieredItem || item instanceof SwordItem || item instanceof ShearsItem;
+        return e.stack.is(ItemTags.PICKAXES) ||
+               e.stack.is(ItemTags.AXES) ||
+               e.stack.is(ItemTags.SHOVELS) ||
+               e.stack.is(ItemTags.HOES) ||
+               e.stack.is(ItemTags.SWORDS) ||
+               e.stack.has(DataComponents.TOOL) ||
+               e.stack.getItem() instanceof ShearsItem;
     }
     
-    private void drawMenuItem(GuiGraphics g, Component text, int x, int y, boolean selected, boolean hovered) {
+    private void drawMenuItem(GuiGraphicsExtractor g, Component text, int x, int y, boolean selected, boolean hovered) {
         if (selected) {
             g.fill(x - 4, y - 2, x + this.font.width(text) + 4, y + 10, 0x402e5d70);
         }
-        int color = hovered ? 0xCCCCCC : 0xFFFFFF;
-        g.drawString(this.font, text, x, y, color, false);
+        int color = hovered ? 0xFFCCCCCC : 0xFFFFFFFF;
+        g.text(this.font, text, x, y, color, false);
     }
 
     public static class ItemVariantEntry {

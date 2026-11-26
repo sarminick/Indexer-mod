@@ -6,22 +6,13 @@
     "WSW"
   ],
   "key": {
-    "W": {
-      "item": "minecraft:nether_star"
-    },
-    "S": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "N": {
-      "item": "minecraft:netherite_ingot"
-    },
-    "U": {
-      "item": "indexer:transfer_speed_upgrade_elite"
-    }
+    "W": "minecraft:nether_star",
+    "S": "minecraft:netherite_ingot",
+    "N": "minecraft:netherite_ingot",
+    "U": "indexer:transfer_speed_upgrade_elite"
   },
   "result": {
     "id": "indexer:transfer_speed_upgrade_definitive",
     "count": 1
   }
 }
-

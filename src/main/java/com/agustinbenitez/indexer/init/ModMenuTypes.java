@@ -8,7 +8,7 @@ import com.agustinbenitez.indexer.menu.IndexerManagerMenu;
 import com.agustinbenitez.indexer.block.entity.IndexerConnectorBlockEntity;
 import com.agustinbenitez.indexer.block.entity.IndexerManagerBlockEntity;
 
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerType;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -22,7 +22,7 @@ import net.minecraft.world.entity.player.Inventory;
 public class ModMenuTypes {
 
     public static final MenuType<IndexerConnectorMenu> INDEXER_CONNECTOR_MENU = register("indexer_connector_menu",
-            new ExtendedScreenHandlerType<>(
+            new ExtendedMenuType<>(
                     (int syncId, Inventory inventory, BlockPosPayload payload) -> {
                          BlockEntity be = inventory.player.level().getBlockEntity(payload.pos());
                          if (be instanceof IndexerConnectorBlockEntity connector) {
@@ -33,7 +33,7 @@ public class ModMenuTypes {
                     BlockPosPayload.CODEC));
 
     public static final MenuType<IndexerControllerNetworkMenu> INDEXER_CONTROLLER_NETWORK_MENU = register("indexer_controller_network_menu",
-            new ExtendedScreenHandlerType<>(
+            new ExtendedMenuType<>(
                     (int syncId, Inventory inventory, BlockPosPayload payload) -> {
                         BlockEntity be = inventory.player.level().getBlockEntity(payload.pos());
                         return new IndexerControllerNetworkMenu(syncId, inventory, be, new net.minecraft.world.inventory.SimpleContainerData(8));
@@ -44,7 +44,7 @@ public class ModMenuTypes {
             new MenuType<>(DropBoxMenu::new, net.minecraft.world.flag.FeatureFlagSet.of()));
 
     public static final MenuType<IndexerManagerMenu> INDEXER_MANAGER_MENU = register("indexer_manager_menu",
-            new ExtendedScreenHandlerType<>(
+            new ExtendedMenuType<>(
                     (int syncId, Inventory inventory, BlockPosPayload payload) -> {
                         BlockEntity be = inventory.player.level().getBlockEntity(payload.pos());
                          return new IndexerManagerMenu(syncId, inventory, be);

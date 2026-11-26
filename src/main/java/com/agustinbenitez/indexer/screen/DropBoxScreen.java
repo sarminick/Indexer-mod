@@ -1,27 +1,23 @@
 package com.agustinbenitez.indexer.screen;
 
 import com.agustinbenitez.indexer.menu.DropBoxMenu;
-import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraft.util.Mth;
 
 public class DropBoxScreen extends AbstractContainerScreen<DropBoxMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.fromNamespaceAndPath("indexer", "textures/gui/drop_box.png");
+    private static final Identifier TEXTURE = Identifier.fromNamespaceAndPath("indexer", "textures/gui/drop_box.png");
     
     private Button transferAllButton;
     private static final int STATS_PANEL_WIDTH = 100;
     private static final int STATS_PANEL_HEIGHT = 166;
 
     public DropBoxScreen(DropBoxMenu menu, Inventory playerInventory, Component title) {
-        super(menu, playerInventory, title);
-        this.imageWidth = 176 + STATS_PANEL_WIDTH; // Expand width to accommodate stats panel
-        this.imageHeight = 222;
+        super(menu, playerInventory, title, 176 + STATS_PANEL_WIDTH, 222);
     }
 
     @Override
@@ -43,12 +39,11 @@ public class DropBoxScreen extends AbstractContainerScreen<DropBoxMenu> {
     }
 
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         
         // Render main DropBox GUI first
-        guiGraphics.blit(TEXTURE, this.leftPos, this.topPos, 0, 0, 176, 222);
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0f, 0.0f, 176, 222, 256, 256);
         
         // Render stats panel background on the right side
         int statsX = this.leftPos + 176;
@@ -58,32 +53,19 @@ public class DropBoxScreen extends AbstractContainerScreen<DropBoxMenu> {
         renderStats(guiGraphics, mouseX, mouseY);
     }
 
-    private void renderStats(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderStats(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         int statsX = this.leftPos + 176 + 6; // Position on the right side
         int statsY = this.topPos + 8;
         
         // Title
         Component statsTitle = Component.translatable("gui.indexer.stats");
-        guiGraphics.drawString(this.font, statsTitle, statsX, statsY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, statsTitle, statsX, statsY, 0xFFFFFFFF, false);
         
         if (!this.menu.isControllerConnected()) {
             statsY += 20;
             Component errorText = Component.translatable("gui.indexer.manager.controller_not_found");
             // Wrap text if needed or just display it
-            guiGraphics.drawWordWrap(this.font, errorText, statsX, statsY, STATS_PANEL_WIDTH - 12, 0xFF5555);
-            
-            // Also render in the main area to be more prominent
-            int areaX = this.leftPos + 8;
-            int areaW = 176 - 16;
-            int areaY = this.topPos + 24;
-            int textWidth = this.font.width(errorText);
-            int tx = areaX + (areaW - textWidth) / 2;
-            int ty = areaY + 20;
-            
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(0, 0, 300); // Render on top of everything
-            guiGraphics.drawString(this.font, errorText, tx, ty, 0xFF5555, false);
-            guiGraphics.pose().popPose();
+            guiGraphics.textWithWordWrap(this.font, errorText, statsX, statsY, STATS_PANEL_WIDTH - 12, 0xFFFF5555);
             return;
         }
         
@@ -105,20 +87,20 @@ public class DropBoxScreen extends AbstractContainerScreen<DropBoxMenu> {
             default: speedMultiplier = "x1"; break;
         }
         Component speedText = Component.literal("Speed: " + speedMultiplier);
-        int speedColor = upgradeLevel > 0 ? 0x55FF55 : 0xCCCCCC;
-        guiGraphics.drawString(this.font, speedText, statsX, statsY, speedColor, false);
+        int speedColor = upgradeLevel > 0 ? 0xFF55FF55 : 0xFFCCCCCC;
+        guiGraphics.text(this.font, speedText, statsX, statsY, speedColor, false);
         if (upgradeLevel > 0) {
             net.minecraft.world.item.ItemStack upgradeItem = getUpgradeItemForLevel(upgradeLevel);
             if (!upgradeItem.isEmpty()) {
                 int textWidth = this.font.width(speedText.getString());
-                guiGraphics.renderItem(upgradeItem, statsX + textWidth + 6, statsY - 2);
+                guiGraphics.item(upgradeItem, statsX + textWidth + 6, statsY - 2);
             }
         }
         
         // Capacity section
         statsY += 20;
         Component capacityTitle = Component.translatable("gui.indexer.capacity");
-        guiGraphics.drawString(this.font, capacityTitle, statsX, statsY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, capacityTitle, statsX, statsY, 0xFFFFFFFF, false);
         
         // Capacity bar
         statsY += 12;
@@ -153,16 +135,16 @@ public class DropBoxScreen extends AbstractContainerScreen<DropBoxMenu> {
             int percentage = (int) ((float) occupiedSlots / totalCapacity * 100);
             capacityText += " (" + percentage + "%)";
         }
-        guiGraphics.drawString(this.font, capacityText, statsX, statsY, 0xCCCCCC, false);
+        guiGraphics.text(this.font, capacityText, statsX, statsY, 0xFFCCCCCC, false);
         
         // Connected containers section
         statsY += 20;
         Component containersTitle = Component.translatable("gui.indexer.connected_containers");
-        guiGraphics.drawString(this.font, containersTitle, statsX, statsY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, containersTitle, statsX, statsY, 0xFFFFFFFF, false);
         
         statsY += 12;
         Component containersCount = Component.literal(String.valueOf(connectedContainers));
-        guiGraphics.drawString(this.font, containersCount, statsX, statsY, 0xCCCCCC, false);
+        guiGraphics.text(this.font, containersCount, statsX, statsY, 0xFFCCCCCC, false);
     }
     
     private net.minecraft.world.item.ItemStack getUpgradeItemForLevel(int level) {
@@ -178,16 +160,25 @@ public class DropBoxScreen extends AbstractContainerScreen<DropBoxMenu> {
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        this.renderTooltip(guiGraphics, mouseX, mouseY);
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+        if (!this.menu.isControllerConnected()) {
+            guiGraphics.nextStratum();
+            Component errorText = Component.translatable("gui.indexer.manager.controller_not_found");
+            int areaX = this.leftPos + 8;
+            int areaW = 176 - 16;
+            int areaY = this.topPos + 24;
+            int textWidth = this.font.width(errorText);
+            int tx = areaX + (areaW - textWidth) / 2;
+            int ty = areaY + 20;
+            guiGraphics.text(this.font, errorText, tx, ty, 0xFFFF5555, false);
+        }
     }
 
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // Render labels in their original positions since the main GUI is now at leftPos
-        guiGraphics.drawString(this.font, this.title, 8, 6, 4210752, false);
-        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 4210752, false);
+        guiGraphics.text(this.font, this.title, 8, 6, 0xFF404040, false);
+        guiGraphics.text(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0xFF404040, false);
     }
 }

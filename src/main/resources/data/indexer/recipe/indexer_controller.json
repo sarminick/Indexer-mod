@@ -6,21 +6,12 @@
     "III"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "B": {
-      "item": "minecraft:iron_block"
-    },
-    "R": {
-      "item": "minecraft:repeater"
-    },
-    "C": {
-      "item": "minecraft:chest"
-    }
+    "I": "minecraft:iron_ingot",
+    "B": "minecraft:iron_block",
+    "R": "minecraft:repeater",
+    "C": "minecraft:chest"
   },
   "result": {
     "id": "indexer:indexer_controller"
   }
 }
-

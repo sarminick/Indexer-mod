@@ -2,12 +2,14 @@ package com.agustinbenitez.indexer.item;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 
-import java.util.List;
+import java.util.function.Consumer;
 
 public class IndexerConnectorItem extends BlockItem {
 
@@ -15,19 +17,20 @@ public class IndexerConnectorItem extends BlockItem {
         super(block, properties);
     }
 
+    @SuppressWarnings("deprecation")
     @Override
-    public void appendHoverText(ItemStack stack, net.minecraft.world.item.Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("item.indexer.indexer_connector.tooltip"));
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, TooltipDisplay tooltipDisplay, Consumer<Component> tooltipAdder, TooltipFlag flag) {
+        tooltipAdder.accept(Component.translatable("item.indexer.indexer_connector.tooltip"));
         net.minecraft.world.item.component.CustomData customData = stack.get(net.minecraft.core.component.DataComponents.CUSTOM_DATA);
         if (customData != null) {
             net.minecraft.nbt.CompoundTag nbt = customData.copyTag();
             if (nbt.contains("ConnectorLevel")) {
-                int connectorLevel = nbt.getInt("ConnectorLevel");
+                int connectorLevel = nbt.getIntOr("ConnectorLevel", 1);
                 if (connectorLevel >= 2) {
-                    tooltip.add(Component.translatable("item.indexer.indexer_connector.level2").withStyle(net.minecraft.ChatFormatting.GREEN));
+                    tooltipAdder.accept(Component.translatable("item.indexer.indexer_connector.level2").withStyle(net.minecraft.ChatFormatting.GREEN));
                 }
             }
         }
-        super.appendHoverText(stack, context, tooltip, flag);
+        super.appendHoverText(stack, context, tooltipDisplay, tooltipAdder, flag);
     }
 }

@@ -13,13 +13,11 @@ import com.agustinbenitez.indexer.init.ModMenuTypes;
 import com.agustinbenitez.indexer.menu.IndexerControllerNetworkMenu;
 import com.agustinbenitez.indexer.util.FilterUtils;
 
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
@@ -34,9 +32,11 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import java.util.*;
 
-public class IndexerControllerBlockEntity extends BlockEntity implements MenuProvider, ExtendedScreenHandlerFactory<ModMenuTypes.BlockPosPayload> {
+public class IndexerControllerBlockEntity extends BlockEntity implements MenuProvider, ExtendedMenuProvider<ModMenuTypes.BlockPosPayload> {
     private static final int TRANSFER_COOLDOWN_MAX = 8;
     private static final int DEFAULT_ITEMS_PER_TRANSFER = 1; // Valor predeterminado
     private static final int SEARCH_RANGE = 250; // Aumentado de 10 a 50 para permitir más conectores
@@ -111,50 +111,58 @@ public class IndexerControllerBlockEntity extends BlockEntity implements MenuPro
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        this.enabled = tag.getBoolean("Enabled");
-        this.transferCooldown = tag.getInt("TransferCooldown");
-        this.previousConnectorCount = tag.getInt("PreviousConnectorCount");
-        this.hasNotifiedConnection = tag.getBoolean("HasNotifiedConnection");
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.enabled = input.getBooleanOr("Enabled", true);
+        this.transferCooldown = input.getIntOr("TransferCooldown", 0);
+        this.previousConnectorCount = input.getIntOr("PreviousConnectorCount", 0);
+        this.hasNotifiedConnection = input.getBooleanOr("HasNotifiedConnection", false);
         
         // Cargar la velocidad de transferencia personalizada
-        if (tag.contains("ItemsPerTransfer")) {
-            this.itemsPerTransfer = tag.getInt("ItemsPerTransfer");
-        } else {
-            this.itemsPerTransfer = DEFAULT_ITEMS_PER_TRANSFER;
-        }
+        this.itemsPerTransfer = input.getIntOr("ItemsPerTransfer", DEFAULT_ITEMS_PER_TRANSFER);
         
         // Cargar el nivel de mejora actual
-        if (tag.contains("CurrentUpgradeLevel")) {
-            this.currentUpgradeLevel = tag.getInt("CurrentUpgradeLevel");
-        } else {
-            this.currentUpgradeLevel = 0;
-        }
+        this.currentUpgradeLevel = input.getIntOr("CurrentUpgradeLevel", 0);
         
-        if (tag.contains("DropContainerX")) {
-            this.dropContainerPos = new BlockPos(
-                    tag.getInt("DropContainerX"),
-                    tag.getInt("DropContainerY"),
-                    tag.getInt("DropContainerZ")
-            );
+        var dx = input.getInt("DropContainerX");
+        var dy = input.getInt("DropContainerY");
+        var dz = input.getInt("DropContainerZ");
+        if (dx.isPresent() && dy.isPresent() && dz.isPresent()) {
+            this.dropContainerPos = new BlockPos(dx.get(), dy.get(), dz.get());
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.putBoolean("Enabled", this.enabled);
-        tag.putInt("TransferCooldown", this.transferCooldown);
-        tag.putInt("PreviousConnectorCount", this.previousConnectorCount);
-        tag.putBoolean("HasNotifiedConnection", this.hasNotifiedConnection);
-        tag.putInt("ItemsPerTransfer", this.itemsPerTransfer);
-        tag.putInt("CurrentUpgradeLevel", this.currentUpgradeLevel);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        output.putBoolean("Enabled", this.enabled);
+        output.putInt("TransferCooldown", this.transferCooldown);
+        output.putInt("PreviousConnectorCount", this.previousConnectorCount);
+        output.putBoolean("HasNotifiedConnection", this.hasNotifiedConnection);
+        output.putInt("ItemsPerTransfer", this.itemsPerTransfer);
+        output.putInt("CurrentUpgradeLevel", this.currentUpgradeLevel);
         
         if (this.dropContainerPos != null) {
-            tag.putInt("DropContainerX", this.dropContainerPos.getX());
-            tag.putInt("DropContainerY", this.dropContainerPos.getY());
-            tag.putInt("DropContainerZ", this.dropContainerPos.getZ());
+            output.putInt("DropContainerX", this.dropContainerPos.getX());
+            output.putInt("DropContainerY", this.dropContainerPos.getY());
+            output.putInt("DropContainerZ", this.dropContainerPos.getZ());
+        }
+    }
+
+    @Override
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        super.preRemoveSideEffects(pos, state);
+        if (this.level != null && !this.level.isClientSide() && !IndexerControllerBlock.consumeCreativeBreak(pos)) {
+            ItemStack itemStack = new ItemStack(ModBlocks.INDEXER_CONTROLLER);
+            int upgradeLevel = this.currentUpgradeLevel;
+            int transferRate = this.itemsPerTransfer;
+            if (upgradeLevel > 0) {
+                net.minecraft.world.item.component.CustomData.update(net.minecraft.core.component.DataComponents.CUSTOM_DATA, itemStack, (tag) -> {
+                    tag.putInt("UpgradeLevel", upgradeLevel);
+                    tag.putInt("ItemsPerTransfer", transferRate);
+                });
+            }
+            net.minecraft.world.Containers.dropItemStack(this.level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
         }
     }
     
@@ -1379,7 +1387,7 @@ public class IndexerControllerBlockEntity extends BlockEntity implements MenuPro
     }
     
     private String getContainerTypeName(BlockEntity blockEntity) {
-        ResourceLocation blockId = BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock());
+        Identifier blockId = BuiltInRegistries.BLOCK.getKey(blockEntity.getBlockState().getBlock());
         if (blockId != null) {
             String path = blockId.getPath();
             // Devolver los nombres en inglés para que coincidan con las claves de traducción
@@ -1409,7 +1417,7 @@ public class IndexerControllerBlockEntity extends BlockEntity implements MenuPro
                     return path;
             }
         }
-        // Fallback al método anterior si no se puede obtener el ResourceLocation
+        // Fallback al método anterior si no se puede obtener el Identifier
         String blockName = blockEntity.getBlockState().getBlock().getName().getString();
         return blockName.substring(blockName.lastIndexOf('.') + 1);
     }
@@ -1430,7 +1438,7 @@ public class IndexerControllerBlockEntity extends BlockEntity implements MenuPro
         for (int i = 0; i < container.getContainerSize(); i++) {
             ItemStack stack = container.getItem(i);
             if (!stack.isEmpty()) {
-                ResourceLocation itemLocation = BuiltInRegistries.ITEM.getKey(stack.getItem());
+                Identifier itemLocation = BuiltInRegistries.ITEM.getKey(stack.getItem());
                 if (itemLocation != null) {
                     String itemKey = itemLocation.toString();
                     uniqueItems.put(itemKey, uniqueItems.getOrDefault(itemKey, 0) + stack.getCount());

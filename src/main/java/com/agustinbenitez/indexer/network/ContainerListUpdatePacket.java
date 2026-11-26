@@ -7,7 +7,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -18,7 +18,7 @@ import java.util.Map;
 public record ContainerListUpdatePacket(List<ContainerData> containers) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ContainerListUpdatePacket> ID = new CustomPacketPayload.Type<>(
-            ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "container_list_update"));
+            Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "container_list_update"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ContainerListUpdatePacket> CODEC = StreamCodec.composite(
             ByteBufCodecs.collection(ArrayList::new, ContainerData.STREAM_CODEC), ContainerListUpdatePacket::containers,
             ContainerListUpdatePacket::new);

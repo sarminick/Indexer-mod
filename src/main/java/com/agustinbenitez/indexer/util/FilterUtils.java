@@ -1,8 +1,10 @@
 package com.agustinbenitez.indexer.util;
  
 import com.agustinbenitez.indexer.init.ModItems;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.Block;
 
@@ -64,12 +66,12 @@ public class FilterUtils {
     }
     
     private static boolean isToolItem(ItemStack stack) {
-        Item item = stack.getItem();
-        return item instanceof PickaxeItem || 
-               item instanceof AxeItem || 
-               item instanceof ShovelItem || 
-               item instanceof HoeItem || 
-               item instanceof SwordItem;
+        return stack.is(ItemTags.PICKAXES) ||
+               stack.is(ItemTags.AXES) ||
+               stack.is(ItemTags.SHOVELS) ||
+               stack.is(ItemTags.HOES) ||
+               stack.is(ItemTags.SWORDS) ||
+               stack.has(DataComponents.TOOL);
     }
     
     private static boolean isFuelItem(ItemStack stack) {
@@ -90,9 +92,9 @@ public class FilterUtils {
         }
         
         CompoundTag tag = customData.copyTag();
-        String customTag = tag.getString("custom_tag_filter");
+        String customTag = tag.getStringOr("custom_tag_filter", "");
         if (customTag.isEmpty() && tag.contains("custom_tag")) {
-            customTag = tag.getString("custom_tag");
+            customTag = tag.getStringOr("custom_tag", "");
         }
         if (customTag.isEmpty()) {
             return true; // Sin tag configurado, permite todo (no bloquea nada)
@@ -102,7 +104,7 @@ public class FilterUtils {
         
         String itemName = itemToCheck.getItem().getDescriptionId();
         String shortItemName = itemName.replace("item.minecraft.", "").replace("block.minecraft.", "");
-        net.minecraft.resources.ResourceLocation itemKey = BuiltInRegistries.ITEM.getKey(itemToCheck.getItem());
+        net.minecraft.resources.Identifier itemKey = BuiltInRegistries.ITEM.getKey(itemToCheck.getItem());
         String rlFull = itemKey != null ? itemKey.toString() : "";
         String rlPath = itemKey != null ? itemKey.getPath() : "";
 
@@ -134,7 +136,7 @@ public class FilterUtils {
         }
         
         CompoundTag tag = customData.copyTag();
-        String attributeFilter = tag.getString("attribute_filter");
+        String attributeFilter = tag.getStringOr("attribute_filter", "");
         if (attributeFilter.isEmpty()) {
             return false;
         }
@@ -144,7 +146,7 @@ public class FilterUtils {
         net.minecraft.world.item.enchantment.ItemEnchantments enchantments = itemToCheck.get(net.minecraft.core.component.DataComponents.ENCHANTMENTS);
         if (enchantments != null && !enchantments.isEmpty()) {
             for (it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> entry : enchantments.entrySet()) {
-                net.minecraft.resources.ResourceLocation enchId = entry.getKey().unwrapKey().map(net.minecraft.resources.ResourceKey::location).orElse(null);
+                net.minecraft.resources.Identifier enchId = entry.getKey().unwrapKey().map(net.minecraft.resources.ResourceKey::identifier).orElse(null);
                 if (enchId != null && enchId.toString().toLowerCase().contains(filterLower)) {
                     return true;
                 }
@@ -154,7 +156,7 @@ public class FilterUtils {
         net.minecraft.world.item.enchantment.ItemEnchantments storedEnchantments = itemToCheck.get(net.minecraft.core.component.DataComponents.STORED_ENCHANTMENTS);
         if (storedEnchantments != null && !storedEnchantments.isEmpty()) {
             for (it.unimi.dsi.fastutil.objects.Object2IntMap.Entry<net.minecraft.core.Holder<net.minecraft.world.item.enchantment.Enchantment>> entry : storedEnchantments.entrySet()) {
-                net.minecraft.resources.ResourceLocation enchId = entry.getKey().unwrapKey().map(net.minecraft.resources.ResourceKey::location).orElse(null);
+                net.minecraft.resources.Identifier enchId = entry.getKey().unwrapKey().map(net.minecraft.resources.ResourceKey::identifier).orElse(null);
                 if (enchId != null && enchId.toString().toLowerCase().contains(filterLower)) {
                     return true;
                 }
@@ -166,10 +168,10 @@ public class FilterUtils {
             CompoundTag itemTag = itemCustomData.copyTag();
             
             if (itemTag.contains("Enchantments")) {
-                net.minecraft.nbt.ListTag list = itemTag.getList("Enchantments", 10);
+                net.minecraft.nbt.ListTag list = itemTag.getListOrEmpty("Enchantments");
                 for (int i = 0; i < list.size(); i++) {
-                    CompoundTag ench = list.getCompound(i);
-                    String id = ench.getString("id").toLowerCase();
+                    CompoundTag ench = list.getCompoundOrEmpty(i);
+                    String id = ench.getStringOr("id", "").toLowerCase();
                     if (id.contains(filterLower)) {
                         return true;
                     }
@@ -177,10 +179,10 @@ public class FilterUtils {
             }
             
             if (itemTag.contains("StoredEnchantments")) {
-                net.minecraft.nbt.ListTag list = itemTag.getList("StoredEnchantments", 10);
+                net.minecraft.nbt.ListTag list = itemTag.getListOrEmpty("StoredEnchantments");
                 for (int i = 0; i < list.size(); i++) {
-                    CompoundTag ench = list.getCompound(i);
-                    String id = ench.getString("id").toLowerCase();
+                    CompoundTag ench = list.getCompoundOrEmpty(i);
+                    String id = ench.getStringOr("id", "").toLowerCase();
                     if (id.contains(filterLower)) {
                         return true;
                     }
@@ -206,7 +208,7 @@ public class FilterUtils {
         }
         
         CompoundTag tag = customData.copyTag();
-        String nameFilter = tag.getString("custom_name");
+        String nameFilter = tag.getStringOr("custom_name", "");
         if (nameFilter.isEmpty()) {
             return false; // Sin nombre configurado, no pasa nada
         }

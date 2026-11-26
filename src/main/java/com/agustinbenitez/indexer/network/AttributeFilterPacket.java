@@ -10,14 +10,14 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
 public record AttributeFilterPacket(int slotIndex, String attribute) implements CustomPacketPayload {
     
-    public static final CustomPacketPayload.Type<AttributeFilterPacket> ID = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "attribute_filter"));
+    public static final CustomPacketPayload.Type<AttributeFilterPacket> ID = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "attribute_filter"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AttributeFilterPacket> CODEC = StreamCodec.composite(
         ByteBufCodecs.INT, AttributeFilterPacket::slotIndex,
         ByteBufCodecs.STRING_UTF8, AttributeFilterPacket::attribute,

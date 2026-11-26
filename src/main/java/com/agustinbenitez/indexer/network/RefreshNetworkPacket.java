@@ -7,7 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
@@ -15,7 +15,7 @@ import java.util.List;
 
 public record RefreshNetworkPacket(BlockPos controllerPos) implements CustomPacketPayload {
     
-    public static final CustomPacketPayload.Type<RefreshNetworkPacket> ID = new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "refresh_network"));
+    public static final CustomPacketPayload.Type<RefreshNetworkPacket> ID = new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "refresh_network"));
     public static final StreamCodec<RegistryFriendlyByteBuf, RefreshNetworkPacket> CODEC = StreamCodec.composite(
         BlockPos.STREAM_CODEC, RefreshNetworkPacket::controllerPos,
         RefreshNetworkPacket::new

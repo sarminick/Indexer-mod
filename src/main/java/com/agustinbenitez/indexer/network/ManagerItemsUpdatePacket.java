@@ -6,7 +6,7 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
@@ -15,7 +15,7 @@ import java.util.List;
 public record ManagerItemsUpdatePacket(List<Entry> entries) implements CustomPacketPayload {
 
     public static final CustomPacketPayload.Type<ManagerItemsUpdatePacket> ID = new CustomPacketPayload.Type<>(
-            ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "manager_items_update"));
+            Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "manager_items_update"));
     public static final StreamCodec<RegistryFriendlyByteBuf, ManagerItemsUpdatePacket> CODEC = StreamCodec.composite(
             ByteBufCodecs.collection(ArrayList::new, Entry.STREAM_CODEC), ManagerItemsUpdatePacket::entries,
             ManagerItemsUpdatePacket::new);

@@ -4,26 +4,24 @@ import com.agustinbenitez.indexer.menu.IndexerControllerNetworkMenu;
 import com.agustinbenitez.indexer.network.ModNetworking;
 import com.agustinbenitez.indexer.network.RefreshNetworkPacket;
 import com.agustinbenitez.indexer.network.ContainerListUpdatePacket;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.Items;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.core.BlockPos;
 
-import java.text.DecimalFormat;
 import java.util.*;
 
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
 
 public class IndexerControllerNetworkScreen extends AbstractContainerScreen<IndexerControllerNetworkMenu> {
-    private static final ResourceLocation TEXTURE = ResourceLocation.parse("indexer:textures/gui/indexer_controller_network_gui.png");
+    private static final Identifier TEXTURE = Identifier.parse("indexer:textures/gui/indexer_controller_network_gui.png");
     
     // Dimensiones de la GUI
     private static final int GUI_WIDTH = 400;
@@ -77,9 +75,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     private boolean isLoading = false;
     
     public IndexerControllerNetworkScreen(IndexerControllerNetworkMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title);
-        this.imageWidth = GUI_WIDTH;
-        this.imageHeight = GUI_HEIGHT;
+        super(menu, inventory, title, GUI_WIDTH, GUI_HEIGHT);
         this.inventoryLabelY = this.imageHeight - 10;
         
         // Actualización inicial al abrir el controlador
@@ -87,16 +83,16 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     }
     
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         // Si estamos en vista detallada y se presiona Escape, cerrar el modal
-        if (showDetailedView && keyCode == 256) { // 256 es el código de la tecla Escape
+        if (showDetailedView && event.isEscape()) {
             showDetailedView = false;
             detailedContainer = null;
             return true; // Consumir el evento para que no cierre la pantalla completa
         }
         
         // Si no estamos en vista detallada, permitir que Escape cierre la pantalla normalmente
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
@@ -229,7 +225,8 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     }
     
     @Override
-    protected void renderBg(GuiGraphics guiGraphics, float partialTick, int mouseX, int mouseY) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
         
@@ -274,19 +271,19 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     }
     
     @Override
-    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // Título centrado en color claro para modo oscuro - movido más abajo
         int titleWidth = this.font.width(this.title);
         int titleX = (this.imageWidth - titleWidth) / 2;
-        guiGraphics.drawString(this.font, this.title, titleX, this.imageHeight - 15, 0xFFFFFF, false);
+        guiGraphics.text(this.font, this.title, titleX, this.imageHeight - 15, 0xFFFFFFFF, false);
         
         // Título del panel izquierdo en color claro
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.containers"), 
-                              LEFT_PANEL_X + 5, LEFT_PANEL_Y - 10, 0xCCCCCC, false);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.containers"), 
+                              LEFT_PANEL_X + 5, LEFT_PANEL_Y - 10, 0xFFCCCCCC, false);
         
         // Título del panel derecho en color claro
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.network_stats"), 
-                              RIGHT_PANEL_X + 5, RIGHT_PANEL_Y - 10, 0xCCCCCC, false);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.network_stats"), 
+                              RIGHT_PANEL_X + 5, RIGHT_PANEL_Y - 10, 0xFFCCCCCC, false);
         
         // Renderizar lista de contenedores
         renderContainerList(guiGraphics, mouseX, mouseY);
@@ -298,33 +295,29 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     }
     
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         // Ocultar caja de búsqueda cuando se muestra la vista detallada
         this.searchBox.visible = !showDetailedView;
         
-        // Renderizar todo el contenido base primero
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        
-        // Renderizar tooltips de items normales si no estamos en vista detallada
-        if (!showDetailedView) {
-            this.renderTooltip(guiGraphics, mouseX, mouseY);
-        }
+        // Renderizar todo el contenido base primero (incluye extractTooltip)
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
         
         // Renderizar vista detallada AL FINAL para que aparezca por encima de TODO
         if (showDetailedView && detailedContainer != null) {
+            guiGraphics.nextStratum();
             renderDetailedView(guiGraphics, mouseX, mouseY);
         }
     }
     
     @Override
-    protected void renderTooltip(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    protected void extractTooltip(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // Solo renderizar tooltips normales si no estamos en vista detallada
         if (!showDetailedView) {
-            super.renderTooltip(guiGraphics, mouseX, mouseY);
+            super.extractTooltip(guiGraphics, mouseX, mouseY);
         }
     }
     
-    private void renderContainerList(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderContainerList(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // Mostrar indicador de carga si está cargando
         if (isLoading) {
             int centerX = LEFT_PANEL_X + LEFT_PANEL_WIDTH / 2;
@@ -343,7 +336,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
             // Texto de carga con icono
             String loadingText = Component.translatable("gui.indexer.controller.updating").getString() + " " + spinner;
             int textWidth = this.font.width(loadingText);
-            guiGraphics.drawString(this.font, loadingText, centerX - textWidth / 2, centerY - 4, 0xFFFFFF, false);
+            guiGraphics.text(this.font, loadingText, centerX - textWidth / 2, centerY - 4, 0xFFFFFFFF, false);
             
             return;
         }
@@ -352,6 +345,8 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         
         int startY = LEFT_PANEL_Y + 5;
         int itemHeight = 35; // Aumentado para dar espacio a separaciones
+        ContainerInfo previewContainer = null;
+        int previewItemY = 0;
         
         for (int i = 0; i < Math.min(maxVisibleContainers, filteredContainers.size() - scrollOffset); i++) {
             int index = i + scrollOffset;
@@ -366,20 +361,21 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
             
             if (isHovered && !showDetailedView) { // Solo mostrar hover si no estamos en vista detallada
                 guiGraphics.fill(LEFT_PANEL_X + 2, itemY, LEFT_PANEL_X + LEFT_PANEL_WIDTH - 20, itemY + itemHeight - 5, 0xFF555555);
-                // Renderizar preview flotante de contenido del contenedor solo si tiene ítems
+                // Guardar preview para renderizarlo después de todas las cards en stratum superior
                 if (container.uniqueItems != null && !container.uniqueItems.isEmpty()) {
-                    renderContainerPreviewOverlay(guiGraphics, container, itemY, mouseX, mouseY);
+                    previewContainer = container;
+                    previewItemY = itemY;
                 }
             }
             
             // Información del contenedor - posición
             String posText = container.position.getX() + ", " + container.position.getY() + ", " + container.position.getZ();
-            guiGraphics.drawString(this.font, posText, LEFT_PANEL_X + 5, itemY + 2, 0xCCCCCC, false);
+            guiGraphics.text(this.font, posText, LEFT_PANEL_X + 5, itemY + 2, 0xFFCCCCCC, false);
             
             // Mostrar tipo de contenedor con traducción
             String translatedType = getTranslatedContainerType(container.containerType);
             String typeText = translatedType + " (" + container.itemCount + "/" + container.maxSlots + ")";
-            guiGraphics.drawString(this.font, typeText, LEFT_PANEL_X + 5, itemY + 12, 0xAAAAAA, false);
+            guiGraphics.text(this.font, typeText, LEFT_PANEL_X + 5, itemY + 12, 0xFFAAAAAA, false);
 
             // Icono del tipo de contenedor a la derecha de la card
             // No mostrar cuando el modal de detalle está abierto
@@ -394,14 +390,14 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
                 guiGraphics.fill(iconX, iconY, iconX + iconSize, iconY + iconSize, 0xFF2D2D30);
                 
                 if (!typeIcon.isEmpty()) {
-                    guiGraphics.renderItem(typeIcon, iconX, iconY);
+                    guiGraphics.item(typeIcon, iconX, iconY);
                 } else {
                     // Desconocido: mostrar un signo de interrogación centrado
                     String q = "?";
                     int tw = this.font.width(q);
                     int tx = iconX + (iconSize - tw) / 2;
                     int ty = iconY + 4;
-                    guiGraphics.drawString(this.font, q, tx, ty, 0xFFFFFF, false);
+                    guiGraphics.text(this.font, q, tx, ty, 0xFFFFFFFF, false);
                 }
             }
             
@@ -409,7 +405,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
             if (!showDetailedView) {
                 // Etiqueta "Filtros:" antes de mostrar los filtros
                 String filtersLabel = Component.translatable("gui.indexer.controller.filters").getString();
-                guiGraphics.drawString(this.font, filtersLabel, LEFT_PANEL_X + 5, itemY + 22, 0x999999, false);
+                guiGraphics.text(this.font, filtersLabel, LEFT_PANEL_X + 5, itemY + 22, 0xFF999999, false);
                 
                 if (!container.filters.isEmpty()) {
                     int filterX = LEFT_PANEL_X + 5 + this.font.width(filtersLabel) + 3; // Después de la etiqueta
@@ -421,22 +417,22 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
                         ItemStack filter = container.filters.get(f);
                         if (!filter.isEmpty()) {
                             // Renderizar el icono del item del filtro en pequeño
-                            guiGraphics.pose().pushPose();
-                            guiGraphics.pose().scale(0.5f, 0.5f, 1.0f);
-                            guiGraphics.renderItem(filter, (int)((filterX + (f * filterSpacing)) / 0.5f), (int)((filterY - 2) / 0.5f));
-                            guiGraphics.pose().popPose();
+                            guiGraphics.pose().pushMatrix();
+                            guiGraphics.pose().scale(0.5f, 0.5f);
+                            guiGraphics.item(filter, (int)((filterX + (f * filterSpacing)) / 0.5f), (int)((filterY - 2) / 0.5f));
+                            guiGraphics.pose().popMatrix();
                         }
                     }
                     
                     // Si hay más filtros, mostrar "..."
                     if (container.filters.size() > maxFilters) {
-                        guiGraphics.drawString(this.font, "...", filterX + (maxFilters * filterSpacing), filterY, 0xAAAAAA, false);
+                        guiGraphics.text(this.font, "...", filterX + (maxFilters * filterSpacing), filterY, 0xFFAAAAAA, false);
                     }
                 } else {
                     // Mostrar "Sin filtros" después de la etiqueta
                     String noFiltersText = Component.translatable("gui.indexer.controller.no_filters").getString();
                     int noFiltersX = LEFT_PANEL_X + 5 + this.font.width(filtersLabel) + 3;
-                    guiGraphics.drawString(this.font, noFiltersText, noFiltersX, itemY + 22, 0x666666, false);
+                    guiGraphics.text(this.font, noFiltersText, noFiltersX, itemY + 22, 0xFF666666, false);
                 }
             }
             
@@ -452,9 +448,15 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         if (filteredContainers.size() > maxVisibleContainers) {
             renderScrollbar(guiGraphics, filteredContainers.size());
         }
+
+        // Renderizar preview flotante al final sobre todas las cards
+        if (previewContainer != null) {
+            guiGraphics.nextStratum();
+            renderContainerPreviewOverlay(guiGraphics, previewContainer, previewItemY, mouseX, mouseY);
+        }
     }
 
-    private void renderContainerPreviewOverlay(GuiGraphics guiGraphics, ContainerInfo container, int baseItemY, int mouseX, int mouseY) {
+    private void renderContainerPreviewOverlay(GuiGraphicsExtractor guiGraphics, ContainerInfo container, int baseItemY, int mouseX, int mouseY) {
         // Dimensiones del overlay
         int overlayWidth = 140;
         int itemsPerRow = 4;
@@ -469,7 +471,6 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         int rows = Math.max(1, (int) Math.ceil(shownItems / (float) itemsPerRow));
         int overlayHeight = padding * 2 + headerHeight + rows * itemSpacing;
 
-        // Posición del overlay a la derecha del panel izquierdo
         // Posición del overlay: dentro del panel izquierdo, pegado al borde derecho
         int overlayX = LEFT_PANEL_X + LEFT_PANEL_WIDTH - overlayWidth - 12;
         int overlayY = baseItemY - 4;
@@ -477,10 +478,6 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         // Asegurar que no se salga por abajo
         int maxY = LEFT_PANEL_Y + LEFT_PANEL_HEIGHT - overlayHeight - 4;
         if (overlayY > maxY) overlayY = maxY;
-
-        // Elevar z-index del overlay para asegurar que quede sobre textos
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 500);
         
         // Fondo y borde
         guiGraphics.fill(overlayX, overlayY, overlayX + overlayWidth, overlayY + overlayHeight, 0xCC2D2D30);
@@ -492,14 +489,13 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         // Título
         Component itemsTitle = Component.translatable("gui.indexer.controller.detailed_view.items");
         int titleWidth = this.font.width(itemsTitle);
-        guiGraphics.drawString(this.font, itemsTitle, overlayX + (overlayWidth - titleWidth) / 2, overlayY + 4, 0xFFFFFF, false);
+        guiGraphics.text(this.font, itemsTitle, overlayX + (overlayWidth - titleWidth) / 2, overlayY + 4, 0xFFFFFFFF, false);
 
         // Si está vacío
         if (container.uniqueItems.isEmpty()) {
             String emptyText = Component.translatable("gui.indexer.controller.container_empty").getString();
             int emptyWidth = this.font.width(emptyText);
-            guiGraphics.drawString(this.font, emptyText, overlayX + (overlayWidth - emptyWidth) / 2, overlayY + headerHeight + padding, 0xAAAAAA, false);
-            guiGraphics.pose().popPose();
+            guiGraphics.text(this.font, emptyText, overlayX + (overlayWidth - emptyWidth) / 2, overlayY + headerHeight + padding, 0xFFAAAAAA, false);
             return;
         }
 
@@ -525,25 +521,24 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
 
             ItemStack displayItem = createItemStackFromName(entry.getKey());
             if (!displayItem.isEmpty()) {
-                guiGraphics.renderItem(displayItem, itemX, itemY);
+                guiGraphics.item(displayItem, itemX, itemY);
 
                 // Cantidad formateada en pequeño en la esquina
                 String qty = formatNumber(entry.getValue());
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(0, 0, 200);
-                guiGraphics.pose().scale(0.7f, 0.7f, 1.0f);
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().scale(0.7f, 0.7f);
 
                 float scaledX = (itemX + itemSize - 2) / 0.7f;
                 float scaledY = (itemY + itemSize - 6) / 0.7f;
-                guiGraphics.drawString(this.font, qty, (int) scaledX - this.font.width(qty), (int) scaledY, 0xFFFFFF, true);
-                guiGraphics.pose().popPose();
+                guiGraphics.text(this.font, qty, (int) scaledX - this.font.width(qty), (int) scaledY, 0xFFFFFFFF, true);
+                guiGraphics.pose().popMatrix();
 
                 // Tooltip al pasar sobre el item dentro del overlay
                 if (mouseX >= itemX && mouseX < itemX + itemSize && mouseY >= itemY && mouseY < itemY + itemSize) {
                     List<Component> tooltip = new ArrayList<>();
                     tooltip.add(displayItem.getHoverName());
                     tooltip.add(Component.literal("Cantidad: " + formatNumber(entry.getValue())));
-                    guiGraphics.renderComponentTooltip(this.font, tooltip, mouseX, mouseY);
+                    guiGraphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
                 }
             }
             index++;
@@ -553,18 +548,15 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         if (hasMoreItems) {
             String moreText = "...";
             int moreWidth = this.font.width(moreText);
-            guiGraphics.drawString(this.font, moreText,
+            guiGraphics.text(this.font, moreText,
                 overlayX + overlayWidth - padding - moreWidth,
                 overlayY + overlayHeight - padding - 9,
-                0xAAAAAA,
+                0xFFAAAAAA,
                 false);
         }
-
-        // Cerrar pose elevada
-        guiGraphics.pose().popPose();
     }
     
-    private void renderScrollbar(GuiGraphics guiGraphics, int totalItems) {
+    private void renderScrollbar(GuiGraphicsExtractor guiGraphics, int totalItems) {
         int scrollbarX = LEFT_PANEL_X + LEFT_PANEL_WIDTH - 6;
         int scrollbarY = LEFT_PANEL_Y + 5;
         int scrollbarHeight = LEFT_PANEL_HEIGHT - 10;
@@ -579,52 +571,52 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         guiGraphics.fill(scrollbarX + 1, thumbY, scrollbarX + 5, thumbY + thumbHeight, 0xFF888888);
     }
     
-    private void renderNetworkStats(GuiGraphics guiGraphics) {
+    private void renderNetworkStats(GuiGraphicsExtractor guiGraphics) {
         int startX = RIGHT_PANEL_X + 10;
         int startY = RIGHT_PANEL_Y + 10;
         int lineHeight = 12;
         int currentY = startY;
         
         // --- RESUMEN DE RED ---
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.network_summary"), 
-                              startX, currentY, 0xCCCCCC, false);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.network_summary"), 
+                              startX, currentY, 0xFFCCCCCC, false);
         currentY += lineHeight + 2;
         
         // Contenedores
         String containersText = Component.translatable("gui.indexer.controller.containers").getString() + ": " + 
                                this.menu.getConnectedContainersCount();
-        guiGraphics.drawString(this.font, containersText, startX, currentY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, containersText, startX, currentY, 0xFFFFFFFF, false);
         currentY += lineHeight;
         
         // Items Totales
         String itemsText = Component.translatable("gui.indexer.controller.total_items").getString() + ": " + 
                            formatNumber(totalNetworkItems);
-        guiGraphics.drawString(this.font, itemsText, startX, currentY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, itemsText, startX, currentY, 0xFFFFFFFF, false);
         currentY += lineHeight;
 
         // Tipos Únicos
         String typesText = Component.translatable("gui.indexer.controller.unique_types").getString() + ": " + 
                            formatNumber(totalUniqueTypes);
-        guiGraphics.drawString(this.font, typesText, startX, currentY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, typesText, startX, currentY, 0xFFFFFFFF, false);
         currentY += lineHeight + 8;
         
         // --- MAYOR STOCK ---
         if (!topItemName.isEmpty()) {
-            guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.top_stock"), 
-                                  startX, currentY, 0xCCCCCC, false);
+            guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.top_stock"), 
+                                  startX, currentY, 0xFFCCCCCC, false);
             currentY += lineHeight + 2;
             
             ItemStack topStack = createItemStackFromName(topItemName);
             if (!topStack.isEmpty()) {
                 // Render Item
-                guiGraphics.renderItem(topStack, startX, currentY);
+                guiGraphics.item(topStack, startX, currentY);
                 
                 // Name and count
                 String name = topStack.getHoverName().getString();
                 if (name.length() > 18) name = name.substring(0, 15) + "...";
                 
-                guiGraphics.drawString(this.font, name, startX + 20, currentY, 0xFFFFFF, false);
-                guiGraphics.drawString(this.font, formatNumber(topItemCount), startX + 20, currentY + 9, 0xAAAAAA, false);
+                guiGraphics.text(this.font, name, startX + 20, currentY, 0xFFFFFFFF, false);
+                guiGraphics.text(this.font, formatNumber(topItemCount), startX + 20, currentY + 9, 0xFFAAAAAA, false);
                 
                 currentY += 20;
             } else {
@@ -634,18 +626,18 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         }
 
         // --- EFICIENCIA ---
-        guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.efficiency"), 
-                              startX, currentY, 0xCCCCCC, false);
+        guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.efficiency"), 
+                              startX, currentY, 0xFFCCCCCC, false);
         currentY += lineHeight + 2;
         
         // Avg Fill
         String fillText = Component.translatable("gui.indexer.controller.avg_fill").getString() + ": ";
         int fillTextWidth = this.font.width(fillText);
-        guiGraphics.drawString(this.font, fillText, startX, currentY, 0xFFFFFF, false);
+        guiGraphics.text(this.font, fillText, startX, currentY, 0xFFFFFFFF, false);
         
         String pctText = String.format("%.1f%%", averageFillPercentage);
         int color = averageFillPercentage > 80 ? 0xFF44FF44 : averageFillPercentage > 50 ? 0xFFFFAA00 : 0xFFFF4444;
-        guiGraphics.drawString(this.font, pctText, startX + fillTextWidth, currentY, color, false);
+        guiGraphics.text(this.font, pctText, startX + fillTextWidth, currentY, color, false);
         currentY += lineHeight + 8;
         
         // --- VELOCIDAD (Existing) ---
@@ -653,18 +645,18 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         String transferRateText = Component.translatable("gui.indexer.controller.speed").getString() + ": " + 
                                  this.menu.getItemsPerTransfer() + "/t";
         
-        guiGraphics.drawString(this.font, transferRateText, startX, currentY, 0x00FF00, false);
+        guiGraphics.text(this.font, transferRateText, startX, currentY, 0xFF00FF00, false);
         
         if (upgradeLevel > 0) {
             ItemStack upgradeItem = getUpgradeItemForLevel(upgradeLevel);
             if (!upgradeItem.isEmpty()) {
                 int textWidth = this.font.width(transferRateText);
-                guiGraphics.renderItem(upgradeItem, startX + 5 + textWidth, currentY - 4);
+                guiGraphics.item(upgradeItem, startX + 5 + textWidth, currentY - 4);
             }
         }
     }
     
-    private void renderDetailedView(GuiGraphics guiGraphics, int mouseX, int mouseY) {
+    private void renderDetailedView(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY) {
         // Fondo semi-transparente para toda la pantalla
         guiGraphics.fill(0, 0, this.width, this.height, 0x80000000);
         
@@ -686,7 +678,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         // Título del panel
         Component title = Component.translatable("gui.indexer.controller.detailed_view.title");
         int titleWidth = this.font.width(title);
-        guiGraphics.drawString(this.font, title, panelX + (panelWidth - titleWidth) / 2, panelY + 8, 0xFFFFFF, false);
+        guiGraphics.text(this.font, title, panelX + (panelWidth - titleWidth) / 2, panelY + 8, 0xFFFFFFFF, false);
         
         // Información básica
         int yOffset = panelY + 25;
@@ -695,19 +687,19 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         Component posText = Component.translatable("gui.indexer.controller.detailed_view.position")
                 .append(" " + detailedContainer.position.getX() + ", " + 
                         detailedContainer.position.getY() + ", " + detailedContainer.position.getZ());
-        guiGraphics.drawString(this.font, posText, panelX + 10, yOffset, 0xCCCCCC, false);
+        guiGraphics.text(this.font, posText, panelX + 10, yOffset, 0xFFCCCCCC, false);
         yOffset += 12;
         
         // Tipo de contenedor
         String translatedType = getTranslatedContainerType(detailedContainer.containerType);
         Component typeText = Component.translatable("gui.indexer.controller.detailed_view.type").append(" " + translatedType);
-        guiGraphics.drawString(this.font, typeText, panelX + 10, yOffset, 0xCCCCCC, false);
+        guiGraphics.text(this.font, typeText, panelX + 10, yOffset, 0xFFCCCCCC, false);
         yOffset += 12;
         
         // Capacidad y llenado
         Component capacityText = Component.translatable("gui.indexer.controller.detailed_view.capacity")
                 .append(" " + detailedContainer.itemCount + "/" + detailedContainer.maxSlots + " slots");
-        guiGraphics.drawString(this.font, capacityText, panelX + 10, yOffset, 0xCCCCCC, false);
+        guiGraphics.text(this.font, capacityText, panelX + 10, yOffset, 0xFFCCCCCC, false);
         yOffset += 12;
         
         // Porcentaje de llenado
@@ -716,7 +708,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         Component fillText = Component.translatable("gui.indexer.controller.detailed_view.filled")
                 .append(String.format(" %.1f%%", fillPercentage));
         int fillColor = fillPercentage > 80 ? 0xFFFF4444 : fillPercentage > 50 ? 0xFFFFAA00 : 0xFF44FF44;
-        guiGraphics.drawString(this.font, fillText, panelX + 10, yOffset, fillColor, false);
+        guiGraphics.text(this.font, fillText, panelX + 10, yOffset, fillColor, false);
         yOffset += 12;
         
         // Barra de llenado visual
@@ -737,11 +729,11 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         
         // Filtros
         Component filtersText = Component.translatable("gui.indexer.controller.detailed_view.filters");
-        guiGraphics.drawString(this.font, filtersText, panelX + 10, yOffset, 0xFFFFFF, false);
+        guiGraphics.text(this.font, filtersText, panelX + 10, yOffset, 0xFFFFFFFF, false);
         yOffset += 15;
         
         if (detailedContainer.filters.isEmpty()) {
-            guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.no_filters_configured").getString(), panelX + 10, yOffset, 0x888888, false);
+            guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.no_filters_configured").getString(), panelX + 10, yOffset, 0xFF888888, false);
         } else {
             // Mostrar todos los filtros en una cuadrícula con mejor espaciado
             int filterX = panelX + 10;
@@ -763,12 +755,12 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
                     guiGraphics.fill(itemX, itemY, itemX + filterSize, itemY + filterSize, 0xFF2D2D30);
                     
                     // Renderizar el item
-                    guiGraphics.renderItem(filter, itemX, itemY);
+                    guiGraphics.item(filter, itemX, itemY);
                     
                     // Tooltip si el mouse está sobre el item
                     if (mouseX >= itemX && mouseX < itemX + filterSize &&
                         mouseY >= itemY && mouseY < itemY + filterSize) {
-                        guiGraphics.renderTooltip(this.font, filter, mouseX, mouseY);
+                        guiGraphics.setTooltipForNextFrame(this.font, filter, mouseX, mouseY);
                     }
                 }
             }
@@ -777,11 +769,11 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         
         // Items únicos en el contenedor
         Component itemsText = Component.translatable("gui.indexer.controller.detailed_view.items");
-        guiGraphics.drawString(this.font, itemsText, panelX + 10, yOffset, 0xFFFFFF, false);
+        guiGraphics.text(this.font, itemsText, panelX + 10, yOffset, 0xFFFFFFFF, false);
         yOffset += 15;
         
         if (detailedContainer.uniqueItems.isEmpty()) {
-            guiGraphics.drawString(this.font, Component.translatable("gui.indexer.controller.container_empty").getString(), panelX + 10, yOffset, 0x888888, false);
+            guiGraphics.text(this.font, Component.translatable("gui.indexer.controller.container_empty").getString(), panelX + 10, yOffset, 0xFF888888, false);
         } else {
             // Area with scroll for Items
             int itemSize = 16;
@@ -839,16 +831,13 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
                 ItemStack displayItem = createItemStackFromName(itemName);
                 if (!displayItem.isEmpty()) {
                     // Renderizar el item
-                    guiGraphics.renderItem(displayItem, currentItemX, currentItemY);
+                    guiGraphics.item(displayItem, currentItemX, currentItemY);
                     
                     // Renderizar la cantidad en la esquina inferior derecha con texto más pequeño
-                    // Usar un z-level más alto para que aparezca por encima del item
                     String quantityText = formatNumber(quantity);
                     
-                    // Mover el pose para renderizar por encima
-                    guiGraphics.pose().pushPose();
-                    guiGraphics.pose().translate(0, 0, 200); // Z-level más alto
-                    guiGraphics.pose().scale(0.7f, 0.7f, 1.0f);
+                    guiGraphics.pose().pushMatrix();
+                    guiGraphics.pose().scale(0.7f, 0.7f);
                     
                     // Calcular posición ajustada para la escala
                     float scaledX = (currentItemX + itemSize - 2) / 0.7f;
@@ -856,12 +845,12 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
                     int textWidth = (int)(this.font.width(quantityText) * 0.7f);
                     
                     // Dibujar el texto escalado con sombra para mejor visibilidad
-                    guiGraphics.drawString(this.font, quantityText, 
+                    guiGraphics.text(this.font, quantityText, 
                                          (int)(scaledX - textWidth / 0.7f), 
                                          (int)(scaledY - 8 / 0.7f), 
-                                         0xFFFFFF, true);
+                                         0xFFFFFFFF, true);
                     
-                    guiGraphics.pose().popPose();
+                    guiGraphics.pose().popMatrix();
                     
                     // Tooltip si el mouse está sobre el item
                     if (mouseX >= currentItemX && mouseX < currentItemX + itemSize &&
@@ -875,7 +864,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
                                      .append(": ")
                                      .append(formatNumber(quantity))
                         );
-                        guiGraphics.renderComponentTooltip(this.font, tooltip, mouseX, mouseY);
+                        guiGraphics.setComponentTooltipForNextFrame(this.font, tooltip, mouseX, mouseY);
                     }
                 }
                 
@@ -901,8 +890,8 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
         // Instrucciones para cerrar
         Component closeText = Component.translatable("gui.indexer.controller.detailed_view.close_instruction");
         int closeWidth = this.font.width(closeText);
-        guiGraphics.drawString(this.font, closeText, panelX + (panelWidth - closeWidth) / 2, 
-                              panelY + panelHeight - 15, 0x888888, false);
+        guiGraphics.text(this.font, closeText, panelX + (panelWidth - closeWidth) / 2, 
+                              panelY + panelHeight - 15, 0xFF888888, false);
     }
     
     private List<ContainerInfo> getFilteredContainers() {
@@ -918,7 +907,9 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     }
     
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x();
+        double mouseY = event.y();
         // Si estamos en vista detallada, manejar el click para cerrarla
         if (showDetailedView) {
             // Click fuera del panel detallado para cerrarlo
@@ -991,7 +982,7 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
             }
         }
         
-        return super.mouseClicked(mouseX, mouseY, button);
+        return super.mouseClicked(event, doubleClick);
     }
     
     @Override
@@ -1027,7 +1018,9 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     }
     
     @Override
-    public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {
+        double mouseX = event.x();
+        double mouseY = event.y();
         if (draggingLeftScrollbar) {
             List<ContainerInfo> filtered = getFilteredContainers();
             int scrollbarY = LEFT_PANEL_Y + 5;
@@ -1053,14 +1046,14 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
             detailedItemsScrollRowOffset = Math.max(0, Math.min(maxRowOffset, (pos * maxRowOffset) / track));
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return super.mouseDragged(event, dragX, dragY);
     }
     
     @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+    public boolean mouseReleased(MouseButtonEvent event) {
         draggingLeftScrollbar = false;
         draggingDetailScrollbar = false;
-        return super.mouseReleased(mouseX, mouseY, button);
+        return super.mouseReleased(event);
     }
     
     @Override
@@ -1135,9 +1128,9 @@ public class IndexerControllerNetworkScreen extends AbstractContainerScreen<Inde
     
     private ItemStack createItemStackFromName(String itemName) {
         try {
-            // Intentar crear el ItemStack desde el ResourceLocation
-            ResourceLocation itemLocation = ResourceLocation.parse(itemName);
-            net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.get(itemLocation);
+            // Intentar crear el ItemStack desde el Identifier
+            Identifier itemLocation = Identifier.parse(itemName);
+            net.minecraft.world.item.Item item = BuiltInRegistries.ITEM.getValue(itemLocation);
             if (item != null && item != Items.AIR) {
                 return new ItemStack(item);
             }

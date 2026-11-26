@@ -1,18 +1,11 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    {
-      "item": "minecraft:book"
-    },
-    {
-      "item": "minecraft:chest"
-    },
-    {
-      "item": "indexer:indexer_pipe"
-    }
+    "minecraft:book",
+    "minecraft:chest",
+    "indexer:indexer_pipe"
   ],
   "result": {
     "id": "indexer:indexer_manual"
   }
 }
-

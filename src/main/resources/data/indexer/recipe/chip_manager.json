@@ -6,19 +6,12 @@
     "NTN"
   ],
   "key": {
-    "N": {
-      "item": "minecraft:gold_nugget"
-    },
-    "T": {
-      "item": "minecraft:repeater"
-    },
-    "S": {
-      "item": "minecraft:redstone"
-    }
+    "N": "minecraft:gold_nugget",
+    "T": "minecraft:repeater",
+    "S": "minecraft:redstone"
   },
   "result": {
     "id": "indexer:chip_manager",
     "count": 1
   }
 }
-

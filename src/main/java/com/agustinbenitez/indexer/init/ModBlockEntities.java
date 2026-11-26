@@ -7,6 +7,7 @@ import com.agustinbenitez.indexer.block.entity.IndexerControllerBlockEntity;
 import com.agustinbenitez.indexer.block.entity.IndexerConnectorBlockEntity;
 import com.agustinbenitez.indexer.block.entity.IndexerManagerBlockEntity;
 
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -15,23 +16,23 @@ public class ModBlockEntities {
 
     // Entidad de bloque para el controlador del indexador
     public static final BlockEntityType<IndexerControllerBlockEntity> INDEXER_CONTROLLER = register("indexer_controller",
-            BlockEntityType.Builder.of(IndexerControllerBlockEntity::new, ModBlocks.INDEXER_CONTROLLER).build(null));
+            FabricBlockEntityTypeBuilder.create(IndexerControllerBlockEntity::new, ModBlocks.INDEXER_CONTROLLER).build());
 
     // Entidad de bloque para el conector del indexador
     public static final BlockEntityType<IndexerConnectorBlockEntity> INDEXER_CONNECTOR = register("indexer_connector",
-            BlockEntityType.Builder.of(IndexerConnectorBlockEntity::new, ModBlocks.INDEXER_CONNECTOR).build(null));
+            FabricBlockEntityTypeBuilder.create(IndexerConnectorBlockEntity::new, ModBlocks.INDEXER_CONNECTOR).build());
             
     // Entidad de bloque para el DropBox
     public static final BlockEntityType<DropBoxBlockEntity> DROP_BOX = register("drop_box",
-            BlockEntityType.Builder.of(DropBoxBlockEntity::new, ModBlocks.DROP_BOX).build(null));
+            FabricBlockEntityTypeBuilder.create(DropBoxBlockEntity::new, ModBlocks.DROP_BOX).build());
             
     // Entidad de bloque para el Extractor
     public static final BlockEntityType<ExtractorBlockEntity> EXTRACTOR = register("extractor",
-            BlockEntityType.Builder.of(ExtractorBlockEntity::new, ModBlocks.EXTRACTOR).build(null));
+            FabricBlockEntityTypeBuilder.create(ExtractorBlockEntity::new, ModBlocks.EXTRACTOR).build());
             
     // Entidad de bloque para el Manager
     public static final BlockEntityType<IndexerManagerBlockEntity> INDEXER_MANAGER = register("indexer_manager",
-            BlockEntityType.Builder.of(IndexerManagerBlockEntity::new, ModBlocks.INDEXER_MANAGER).build(null));
+            FabricBlockEntityTypeBuilder.create(IndexerManagerBlockEntity::new, ModBlocks.INDEXER_MANAGER).build());
 
     private static <T extends BlockEntityType<?>> T register(String name, T blockEntityType) {
         return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, IndexerMod.id(name), blockEntityType);

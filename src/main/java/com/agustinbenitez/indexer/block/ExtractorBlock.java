@@ -3,6 +3,7 @@ package com.agustinbenitez.indexer.block;
 import com.agustinbenitez.indexer.block.entity.ExtractorBlockEntity;
 import com.agustinbenitez.indexer.init.ModBlockEntities;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
@@ -65,7 +66,7 @@ public class ExtractorBlock extends BaseEntityBlock {
             }
         }
         // No tiene interfaz propia, solo retorna éxito
-        return InteractionResult.sidedSuccess(level.isClientSide());
+        return InteractionResult.SUCCESS;
     }
 
     @Override
@@ -90,8 +91,8 @@ public class ExtractorBlock extends BaseEntityBlock {
     }
     
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving) {
-        if (state.getBlock() != newState.getBlock()) {
+    protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+        if (!level.getBlockState(pos).is(this)) {
             // Verificar si el bloque fue roto en modo creativo
             Boolean wasCreativeBreak = creativeModeBreaks.remove(pos);
             boolean isCreativeBreak = wasCreativeBreak != null && wasCreativeBreak;
@@ -103,6 +104,6 @@ public class ExtractorBlock extends BaseEntityBlock {
                 net.minecraft.world.Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
             }
         }
-        super.onRemove(state, level, pos, newState, isMoving);
+        super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
     }
 }

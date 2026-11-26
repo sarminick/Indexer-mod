@@ -3,14 +3,13 @@ package com.agustinbenitez.indexer.screen;
 import com.agustinbenitez.indexer.IndexerMod;
 import com.agustinbenitez.indexer.network.NameFilterPacket;
 import com.agustinbenitez.indexer.network.ModNetworking;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 
@@ -43,8 +42,8 @@ public class NameFilterScreen extends Screen {
         this.nameEditBox.setBordered(true);
         this.nameEditBox.setVisible(true);
         this.nameEditBox.setEditable(true);
-        this.nameEditBox.setTextColor(0xFFFFFF); // Texto blanco
-        this.nameEditBox.setTextColorUneditable(0xA0A0A0);
+        this.nameEditBox.setTextColor(0xFFFFFFFF); // Texto blanco
+        this.nameEditBox.setTextColorUneditable(0xFFA0A0A0);
         this.nameEditBox.setMaxLength(50);
         
         this.addRenderableWidget(this.nameEditBox);
@@ -71,7 +70,7 @@ public class NameFilterScreen extends Screen {
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains("custom_name")) {
-                String currentName = tag.getString("custom_name");
+                String currentName = tag.getStringOr("custom_name", "");
                 this.nameEditBox.setValue(currentName);
             }
         }
@@ -93,30 +92,27 @@ public class NameFilterScreen extends Screen {
     }
     
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        this.renderBackground(guiGraphics, mouseX, mouseY, partialTick);
-        
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractBackground(guiGraphics, mouseX, mouseY, partialTick);
+
         int guiLeft = (this.width - GUI_WIDTH) / 2;
         int guiTop = (this.height - GUI_HEIGHT) / 2;
-        
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 500);
+
         guiGraphics.fill(guiLeft, guiTop, guiLeft + GUI_WIDTH, guiTop + GUI_HEIGHT, 0xC0101010);
         guiGraphics.fill(guiLeft + 1, guiTop + 1, guiLeft + GUI_WIDTH - 1, guiTop + GUI_HEIGHT - 1, 0xFF2D2D30);
-        guiGraphics.pose().popPose();
-        
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 600);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.pose().popPose();
-        
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 700);
+    }
+
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
+
+        int guiLeft = (this.width - GUI_WIDTH) / 2;
+        int guiTop = (this.height - GUI_HEIGHT) / 2;
+
         Component title = Component.translatable("gui.indexer.name_filter.title");
-        guiGraphics.drawCenteredString(this.font, title, guiLeft + GUI_WIDTH / 2, guiTop + 20, 0xFFFFFF);
+        guiGraphics.centeredText(this.font, title, guiLeft + GUI_WIDTH / 2, guiTop + 20, 0xFFFFFFFF);
         Component instructions = Component.translatable("gui.indexer.name_filter.instructions");
-        guiGraphics.drawString(this.font, instructions, guiLeft + 20, guiTop + 40, 0xCCCCCC, false);
-        guiGraphics.pose().popPose();
+        guiGraphics.text(this.font, instructions, guiLeft + 20, guiTop + 40, 0xFFCCCCCC, false);
     }
     
     private void confirmName() {

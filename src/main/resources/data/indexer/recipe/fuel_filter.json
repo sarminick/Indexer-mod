@@ -6,22 +6,13 @@
     "LBL"
   ],
   "key": {
-    "L": {
-      "item": "minecraft:leather"
-    },
-    "C": {
-      "item": "minecraft:coal"
-    },
-    "F": {
-      "item": "indexer:base_filter"
-    },
-    "B": {
-      "item": "minecraft:charcoal"
-    }
+    "L": "minecraft:leather",
+    "C": "minecraft:coal",
+    "F": "indexer:base_filter",
+    "B": "minecraft:charcoal"
   },
   "result": {
     "id": "indexer:fuel_filter",
     "count": 1
   }
 }
-

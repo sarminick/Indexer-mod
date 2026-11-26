@@ -6,14 +6,14 @@ import com.agustinbenitez.indexer.block.IndexerPipeBlock;
 import com.agustinbenitez.indexer.util.FilterUtils;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.HolderLookup;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.Container;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.Queue;
@@ -29,27 +29,26 @@ public class ExtractorBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("ContainerX") && tag.contains("ContainerY") && tag.contains("ContainerZ")) {
-            this.connectedContainerPos = new BlockPos(
-                    tag.getInt("ContainerX"),
-                    tag.getInt("ContainerY"),
-                    tag.getInt("ContainerZ")
-            );
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        var cx = input.getInt("ContainerX");
+        var cy = input.getInt("ContainerY");
+        var cz = input.getInt("ContainerZ");
+        if (cx.isPresent() && cy.isPresent() && cz.isPresent()) {
+            this.connectedContainerPos = new BlockPos(cx.get(), cy.get(), cz.get());
         }
-        this.extractionCooldown = tag.getInt("ExtractionCooldown");
+        this.extractionCooldown = input.getIntOr("ExtractionCooldown", 0);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
         if (this.connectedContainerPos != null) {
-            tag.putInt("ContainerX", this.connectedContainerPos.getX());
-            tag.putInt("ContainerY", this.connectedContainerPos.getY());
-            tag.putInt("ContainerZ", this.connectedContainerPos.getZ());
+            output.putInt("ContainerX", this.connectedContainerPos.getX());
+            output.putInt("ContainerY", this.connectedContainerPos.getY());
+            output.putInt("ContainerZ", this.connectedContainerPos.getZ());
         }
-        tag.putInt("ExtractionCooldown", this.extractionCooldown);
+        output.putInt("ExtractionCooldown", this.extractionCooldown);
     }
 
     public static void tick(Level level, BlockPos pos, BlockState state, ExtractorBlockEntity entity) {

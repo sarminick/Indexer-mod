@@ -6,24 +6,13 @@
     "IPI"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    },
-    "H": {
-      "item": "minecraft:hopper"
-    },
-    "R": {
-      "item": "minecraft:redstone"
-    },
-    "C": {
-      "item": "minecraft:chest"
-    },
-    "P": {
-      "item": "minecraft:piston"
-    }
+    "I": "minecraft:iron_ingot",
+    "H": "minecraft:hopper",
+    "R": "minecraft:redstone",
+    "C": "minecraft:chest",
+    "P": "minecraft:piston"
   },
   "result": {
     "id": "indexer:extractor"
   }
 }
-

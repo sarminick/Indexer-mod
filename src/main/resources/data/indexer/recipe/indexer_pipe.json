@@ -4,13 +4,10 @@
     "III"
   ],
   "key": {
-    "I": {
-      "item": "minecraft:iron_ingot"
-    }
+    "I": "minecraft:iron_ingot"
   },
   "result": {
     "id": "indexer:indexer_pipe",
     "count": 10
   }
 }
-

@@ -7,10 +7,9 @@ import com.agustinbenitez.indexer.network.ManagerItemsUpdatePacket;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -27,6 +26,8 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -34,9 +35,9 @@ import net.minecraft.world.item.component.ItemContainerContents;
 import java.util.*;
 import org.jetbrains.annotations.Nullable;
 import com.agustinbenitez.indexer.init.ModMenuTypes;
-import net.fabricmc.fabric.api.screenhandler.v1.ExtendedScreenHandlerFactory;
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 
-public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity implements ExtendedScreenHandlerFactory<ModMenuTypes.BlockPosPayload> {
+public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity implements ExtendedMenuProvider<ModMenuTypes.BlockPosPayload> {
     private boolean networkChanged = true;
     private List<IndexerConnectorBlockEntity> connectorCache = null;
     private static final int CONTAINER_SIZE = 9;
@@ -86,18 +87,18 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
+    protected void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
         this.items = NonNullList.withSize(this.getContainerSize(), ItemStack.EMPTY);
-        net.minecraft.world.ContainerHelper.loadAllItems(tag, this.items, registries);
-        this.extractionCooldown = tag.getInt("ExtractionCooldown");
+        net.minecraft.world.ContainerHelper.loadAllItems(input, this.items);
+        this.extractionCooldown = input.getIntOr("ExtractionCooldown", 0);
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        net.minecraft.world.ContainerHelper.saveAllItems(tag, this.items, registries);
-        tag.putInt("ExtractionCooldown", this.extractionCooldown);
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        net.minecraft.world.ContainerHelper.saveAllItems(output, this.items);
+        output.putInt("ExtractionCooldown", this.extractionCooldown);
     }
 
     public boolean stillValid(Player player) {
@@ -147,7 +148,7 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
     }
     
     private String buildVariantKey(ItemStack stack) {
-        ResourceLocation base = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier base = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(stack.getItem());
         if (base == null) return "unknown";
         StringBuilder sb = new StringBuilder(base.toString());
         
@@ -155,14 +156,14 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         
         ItemEnchantments enchantments = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
         for (var entry : enchantments.entrySet()) {
-            String id = entry.getKey().unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+            String id = entry.getKey().unwrapKey().map(k -> k.identifier().toString()).orElse("unknown");
             int lvl = entry.getIntValue();
             parts.add(id + ":" + lvl);
         }
         
         ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
         for (var entry : stored.entrySet()) {
-            String id = entry.getKey().unwrapKey().map(k -> k.location().toString()).orElse("unknown");
+            String id = entry.getKey().unwrapKey().map(k -> k.identifier().toString()).orElse("unknown");
             int lvl = entry.getIntValue();
             parts.add(id + ":" + lvl);
         }
@@ -178,9 +179,9 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         ItemContainerContents containerContents = stack.get(DataComponents.CONTAINER);
         if (containerContents != null && !containerContents.equals(ItemContainerContents.EMPTY)) {
             List<String> contentParts = new ArrayList<>();
-            containerContents.stream().forEach(s -> {
+            containerContents.nonEmptyItemCopyStream().forEach(s -> {
                 if (!s.isEmpty()) {
-                    ResourceLocation k = BuiltInRegistries.ITEM.getKey(s.getItem());
+                    Identifier k = BuiltInRegistries.ITEM.getKey(s.getItem());
                     if (k != null) contentParts.add(k.toString() + "x" + s.getCount());
                 }
             });
@@ -196,17 +197,17 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         if (customData != null) {
             CompoundTag tag = customData.copyTag();
             if (tag.contains("BlockEntityTag")) {
-                sb.append("|BET:").append(tag.getCompound("BlockEntityTag").toString());
+                sb.append("|BET:").append(tag.getCompoundOrEmpty("BlockEntityTag").toString());
             }
         }
         return sb.toString();
     }
     
-    private ResourceLocation parseBaseIdFromKey(String key) {
+    private Identifier parseBaseIdFromKey(String key) {
         int idx = key.indexOf("|E:");
         String base = idx >= 0 ? key.substring(0, idx) : key;
         try {
-            return ResourceLocation.parse(base);
+            return Identifier.parse(base);
         } catch (Exception e) {
             return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(net.minecraft.world.item.Items.AIR);
         }
@@ -234,9 +235,9 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         sendItemsToOpenPlayers();
     }
 
-    public void queueExtraction(ResourceLocation itemId, int amount, ItemStack variantStack) {
+    public void queueExtraction(Identifier itemId, int amount, ItemStack variantStack) {
         if (amount <= 0) return;
-        ItemStack icon = variantStack.isEmpty() ? new ItemStack(BuiltInRegistries.ITEM.get(itemId)) : variantStack.copy();
+        ItemStack icon = variantStack.isEmpty() ? new ItemStack(BuiltInRegistries.ITEM.getValue(itemId)) : variantStack.copy();
         if (!icon.isEmpty()) icon.setCount(1);
         String key = buildVariantKey(icon);
         int current = pendingExtractions.getOrDefault(key, 0);
@@ -258,7 +259,7 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         }
     }
     
-    public int extractImmediately(ResourceLocation itemId, int amount, ItemStack variantStack) {
+    public int extractImmediately(Identifier itemId, int amount, ItemStack variantStack) {
         int perTransfer = Math.max(1, getItemsPerTransferFromNearestController());
         int limit = Math.max(0, Math.min(amount, perTransfer));
         int moved = moveFromNetworkIntoInventory(itemId, limit, variantStack);
@@ -309,7 +310,7 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         int perTick = getItemsPerTransferFromNearestController();
         int toTransferThisTick = Math.min(perTick, remainingRequest);
         ItemStack var = pendingVariantByKey.getOrDefault(nextKey, ItemStack.EMPTY);
-        ResourceLocation nextId = var.isEmpty() ? parseBaseIdFromKey(nextKey) : BuiltInRegistries.ITEM.getKey(var.getItem());
+        Identifier nextId = var.isEmpty() ? parseBaseIdFromKey(nextKey) : BuiltInRegistries.ITEM.getKey(var.getItem());
         int moved = moveFromNetworkIntoInventory(nextId, toTransferThisTick, var);
         if (moved > 0) {
             pendingExtractions.put(nextKey, remainingRequest - moved);
@@ -335,7 +336,7 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
         return true;
     }
 
-    private int moveFromNetworkIntoInventory(ResourceLocation itemId, int maxAmount, ItemStack variantStack) {
+    private int moveFromNetworkIntoInventory(Identifier itemId, int maxAmount, ItemStack variantStack) {
         if (this.level == null || maxAmount <= 0) return 0;
         int remaining = maxAmount;
         List<IndexerConnectorBlockEntity> connectors = findConnectors();
@@ -357,7 +358,7 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
                     ItemStack slot = handler.getStackInSlot(i);
                     if (slot.isEmpty()) continue;
                     
-                    ResourceLocation key = BuiltInRegistries.ITEM.getKey(slot.getItem());
+                    Identifier key = BuiltInRegistries.ITEM.getKey(slot.getItem());
                     if (key == null || !key.equals(itemId)) continue;
                     if (!variantMatches(slot, variantStack)) continue;
                     
@@ -387,7 +388,7 @@ public class IndexerManagerBlockEntity extends RandomizableContainerBlockEntity 
             for (int i = 0; i < container.getContainerSize(); i++) {
                 ItemStack slot = container.getItem(i);
                 if (slot.isEmpty()) continue;
-                ResourceLocation key = BuiltInRegistries.ITEM.getKey(slot.getItem());
+                Identifier key = BuiltInRegistries.ITEM.getKey(slot.getItem());
                 if (key == null || !key.equals(itemId)) continue;
                 if (!variantMatches(slot, variantStack)) continue;
                 int take = Math.min(remaining, slot.getCount());

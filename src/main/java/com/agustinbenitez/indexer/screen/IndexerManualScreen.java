@@ -1,25 +1,16 @@
 package com.agustinbenitez.indexer.screen;
 
 import com.agustinbenitez.indexer.IndexerMod;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.world.item.crafting.ShapelessRecipe;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
-import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
-import com.mojang.math.Axis;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Util;
 
 /**
  * Pantalla GUI para el manual del Indexer.
@@ -29,8 +20,8 @@ public class IndexerManualScreen extends Screen {
     // Constantes para la pantalla
     private static final int SCREEN_WIDTH = 271;
     private static final int SCREEN_HEIGHT = 180;
-    private static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/manualgui.png");
-    private static final ResourceLocation LOGO = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/block/indexer_controller_top.png");
+    private static final Identifier BACKGROUND = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/manualgui.png");
+    private static final Identifier LOGO = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/block/indexer_controller_top.png");
     private static final String WIKI_URL = "https://agustinbeniteez.github.io/Wikimods/mod/index.html?id=indexer&game=minecraft";
     private static final String WIKI_CRAFTS_URL = "https://agustinbeniteez.github.io/Wikimods/mod/index.html?id=indexer&game=minecraft&tab=crafts";
     
@@ -42,14 +33,13 @@ public class IndexerManualScreen extends Screen {
     private Button craftingButton;
     private Button tutorialButton;
     private Button wikiButton;
-    private EditBox searchBox;
     
     // Estado de la pantalla
     private int currentPage = 0;
     private final int totalPages = 13; // Número total de páginas disponibles
     
     // Recursos para las imágenes de cada página
-    private final ResourceLocation[] pageImages = new ResourceLocation[totalPages];
+    private final Identifier[] pageImages = new Identifier[totalPages];
     
     // Estados de vista
     private enum ViewMode { MENU, TUTORIAL }
@@ -60,9 +50,9 @@ public class IndexerManualScreen extends Screen {
     private long splashEndMillis = 0L;
 
     // Texturas de botones del menú
-    private static final ResourceLocation MENU_CRAFT_TEXTURE = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/menu/menucraft.png");
-    private static final ResourceLocation MENU_TUTORIAL_TEXTURE = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/menu/menututorial.png");
-    private static final ResourceLocation MENU_WIKI_TEXTURE = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/menu/menuwiki.png");
+    private static final Identifier MENU_CRAFT_TEXTURE = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/menu/menucraft.png");
+    private static final Identifier MENU_TUTORIAL_TEXTURE = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/menu/menututorial.png");
+    private static final Identifier MENU_WIKI_TEXTURE = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/menu/menuwiki.png");
 
     // Posición/tamaño de botones del menú (para reutilizar)
     private int menuBtnWidth;
@@ -72,13 +62,13 @@ public class IndexerManualScreen extends Screen {
 
     // Botón con textura para el menú
     private static class TexturedMenuButton extends Button {
-        private final ResourceLocation texture;
-        public TexturedMenuButton(int x, int y, int width, int height, Component message, OnPress onPress, ResourceLocation texture) {
+        private final Identifier texture;
+        public TexturedMenuButton(int x, int y, int width, int height, Component message, OnPress onPress, Identifier texture) {
             super(x, y, width, height, message, onPress, DEFAULT_NARRATION);
             this.texture = texture;
         }
         @Override
-        protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+        protected void extractContents(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
             int x = this.getX();
             int y = this.getY();
             int w = this.getWidth();
@@ -88,27 +78,21 @@ public class IndexerManualScreen extends Screen {
                 int dh = (int)Math.round(h * 1.06);
                 int dx = x - (dw - w) / 2;
                 int dy = y - (dh - h) / 2;
-                guiGraphics.blit(texture, dx, dy, 0, 0, dw, dh, w, h);
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, dx, dy, 0.0f, 0.0f, dw, dh, dw, dh);
                 guiGraphics.fill(x, y, x + w, y + h, 0x66000000);
-                guiGraphics.drawCenteredString(Minecraft.getInstance().font, this.getMessage(), x + w / 2, y + (h - 8) / 2, 0xFFFFFF);
+                guiGraphics.centeredText(Minecraft.getInstance().font, this.getMessage(), x + w / 2, y + (h - 8) / 2, 0xFFFFFFFF);
             } else {
-                guiGraphics.blit(texture, x, y, 0, 0, w, h, w, h);
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 0.0f, 0.0f, w, h, w, h);
             }
         }
     }
-    
-    // Crafteos
-    private java.util.List<Recipe<?>> modCraftingRecipes = java.util.Collections.emptyList();
-    private java.util.List<Recipe<?>> filteredCraftingRecipes = java.util.Collections.emptyList();
-    private int craftingPage = 0;
-    private static final int recipesPerPage = 2;
     
     public IndexerManualScreen() {
         super(Component.translatable("item.indexer.indexer_manual"));
         
         // Initialize page images
         for (int i = 0; i < totalPages; i++) {
-            pageImages[i] = ResourceLocation.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/manual" + (i + 1) + ".png");
+            pageImages[i] = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/manual" + (i + 1) + ".png");
         }
         this.splashEndMillis = System.currentTimeMillis() + 1000L;
     }
@@ -147,17 +131,12 @@ public class IndexerManualScreen extends Screen {
         
         // Botones del menú principal
         this.menuBtnWidth = 80;
-        this.menuBtnHeight =70;
+        this.menuBtnHeight = 70;
         this.menuStartX = centerX - (menuBtnWidth * 3 + 20) / 2; // 3 botones + separaciones
         this.menuY = topPos + 60;
         this.craftingButton = new TexturedMenuButton(menuStartX, menuY, menuBtnWidth, menuBtnHeight, Component.translatable("gui.indexer.manual.crafting"), b -> openCraftsWiki(), MENU_CRAFT_TEXTURE);
         this.tutorialButton = new TexturedMenuButton(menuStartX + menuBtnWidth + 10, menuY, menuBtnWidth, menuBtnHeight, Component.translatable("gui.indexer.manual.tutorial"), b -> switchToTutorial(), MENU_TUTORIAL_TEXTURE);
         this.wikiButton = new TexturedMenuButton(menuStartX + (menuBtnWidth + 10) * 2, menuY, menuBtnWidth, menuBtnHeight, Component.translatable("gui.indexer.manual.wiki"), b -> openWiki(), MENU_WIKI_TEXTURE);
-        
-        // Caja de búsqueda para crafteos
-        this.searchBox = new EditBox(this.font, leftPos + 20, topPos + 30, SCREEN_WIDTH - 40, 18, Component.translatable("gui.indexer.manual.search_placeholder"));
-        this.searchBox.setMaxLength(64);
-        this.searchBox.setResponder(s -> applyCraftingFilter(s));
         
         // Añadir botones a la pantalla
         this.addRenderableWidget(prevButton);
@@ -167,25 +146,30 @@ public class IndexerManualScreen extends Screen {
         this.addRenderableWidget(craftingButton);
         this.addRenderableWidget(tutorialButton);
         this.addRenderableWidget(wikiButton);
-        this.addRenderableWidget(searchBox);
         
         // Actualizar estado de los botones
         updateButtonStates();
         updateVisibilityForView();
     }
-    
+
     @Override
-    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         guiGraphics.fill(0, 0, this.width, this.height, 0xA0000000);
-        
+
         int centerX = this.width / 2;
         int centerY = this.height / 2;
         int leftPos = centerX - (SCREEN_WIDTH / 2);
         int topPos = centerY - (SCREEN_HEIGHT / 2);
-        
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 500);
-        guiGraphics.blit(BACKGROUND, leftPos, topPos, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
+
+        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, BACKGROUND, leftPos, topPos, 0.0f, 0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT);
+    }
+    
+    @Override
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
+        int centerX = this.width / 2;
+        int centerY = this.height / 2;
+        int leftPos = centerX - (SCREEN_WIDTH / 2);
+        int topPos = centerY - (SCREEN_HEIGHT / 2);
 
         if (inSplash) {
             long now = System.currentTimeMillis();
@@ -194,12 +178,11 @@ public class IndexerManualScreen extends Screen {
                 long elapsed = Math.max(0L, 1000L - (splashEndMillis - now));
                 float angle = (elapsed * 180f) / 1000f;
                 var pose = guiGraphics.pose();
-                pose.pushPose();
-                pose.translate(centerX, topPos + SCREEN_HEIGHT / 2, 0);
-                pose.mulPose(Axis.ZP.rotationDegrees(angle));
-                guiGraphics.blit(LOGO, -logoSize / 2, -logoSize / 2, 0, 0, logoSize, logoSize, logoSize, logoSize);
-                pose.popPose();
-                guiGraphics.pose().popPose();
+                pose.pushMatrix();
+                pose.translate(centerX, topPos + SCREEN_HEIGHT / 2f);
+                pose.rotate((float) Math.toRadians(angle));
+                guiGraphics.blit(RenderPipelines.GUI_TEXTURED, LOGO, -logoSize / 2, -logoSize / 2, 0.0f, 0.0f, logoSize, logoSize, logoSize, logoSize);
+                pose.popMatrix();
                 return;
             } else {
                 inSplash = false;
@@ -210,37 +193,21 @@ public class IndexerManualScreen extends Screen {
 
         switch (currentView) {
             case MENU -> {
-                String title = net.minecraft.client.resources.language.I18n.get("item.indexer.indexer_manual");
-                guiGraphics.drawString(this.font, title, centerX - (this.font.width(title) / 2), topPos + 30, 0xFFFFFF, false);
+                String title = I18n.get("item.indexer.indexer_manual");
+                guiGraphics.text(this.font, title, centerX - (this.font.width(title) / 2), topPos + 30, 0xFFFFFFFF, false);
             }
             case TUTORIAL -> {
                 String pageText = (currentPage + 1) + "/" + totalPages;
-                guiGraphics.drawString(this.font, pageText, centerX - (this.font.width(pageText) / 2), topPos + SCREEN_HEIGHT - 15, 0xFFFFFF, false);
+                guiGraphics.text(this.font, pageText, centerX - (this.font.width(pageText) / 2), topPos + SCREEN_HEIGHT - 15, 0xFFFFFFFF, false);
                 try {
-                    guiGraphics.blit(pageImages[currentPage], leftPos + 28, topPos + 30, 0, 0, 200, 120, 200, 120);
+                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, pageImages[currentPage], leftPos + 28, topPos + 30, 0.0f, 0.0f, 200, 120, 200, 120);
                 } catch (Exception e) {
-                    guiGraphics.drawString(this.font, net.minecraft.client.resources.language.I18n.get("gui.indexer.manual.error_image"), leftPos + 28, topPos + 70, 0xFF0000, false);
+                    guiGraphics.text(this.font, I18n.get("gui.indexer.manual.error_image"), leftPos + 28, topPos + 70, 0xFFFF0000, false);
                 }
             }
         }
-        guiGraphics.pose().popPose();
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(0, 0, 600);
-        super.render(guiGraphics, mouseX, mouseY, partialTick);
-        guiGraphics.pose().popPose();
-    }
-    
-    @Override
-    public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-        guiGraphics.fill(0, 0, this.width, this.height, 0xA0000000);
-    }
-    
-    /**
-     * Renders the specific content for each page
-     */
-    private void renderPageContent(GuiGraphics guiGraphics, int leftPos, int topPos) {
-        // No text content - removed as requested
+        super.extractRenderState(guiGraphics, mouseX, mouseY, partialTick);
     }
     
     /**
@@ -295,19 +262,19 @@ public class IndexerManualScreen extends Screen {
         updateVisibilityForView();
     }
     private void openWiki() {
-        this.minecraft.setScreen(new ConfirmLinkScreen(accepted -> {
+        this.minecraft.gui.setScreen(new ConfirmLinkScreen(accepted -> {
             if (accepted) {
                 Util.getPlatform().openUri(WIKI_URL);
             }
-            this.minecraft.setScreen(this);
+            this.minecraft.gui.setScreen(this);
         }, WIKI_URL, true));
     }
     private void openCraftsWiki() {
-        this.minecraft.setScreen(new ConfirmLinkScreen(accepted -> {
+        this.minecraft.gui.setScreen(new ConfirmLinkScreen(accepted -> {
             if (accepted) {
                 Util.getPlatform().openUri(WIKI_CRAFTS_URL);
             }
-            this.minecraft.setScreen(this);
+            this.minecraft.gui.setScreen(this);
         }, WIKI_CRAFTS_URL, true));
     }
     private void updateVisibilityForView() {
@@ -319,7 +286,6 @@ public class IndexerManualScreen extends Screen {
             this.craftingButton.visible = false;
             this.tutorialButton.visible = false;
             this.wikiButton.visible = false;
-            this.searchBox.visible = false;
             return;
         }
         boolean isMenu = currentView == ViewMode.MENU;
@@ -332,191 +298,6 @@ public class IndexerManualScreen extends Screen {
         this.craftingButton.visible = isMenu;
         this.tutorialButton.visible = isMenu;
         this.wikiButton.visible = isMenu;
-        this.searchBox.visible = false;
         updateButtonStates();
-    }
-    
-    // ---- Crafteos ----
-    private void loadModCraftingRecipes() {
-        try {
-            if (this.minecraft == null) {
-                this.modCraftingRecipes = java.util.Collections.emptyList();
-                this.filteredCraftingRecipes = java.util.Collections.emptyList();
-                return;
-            }
-            
-            var connection = this.minecraft.getConnection();
-            var manager = connection != null
-                    ? connection.getRecipeManager()
-                    : (this.minecraft.level != null ? this.minecraft.level.getRecipeManager() : null);
-            
-            if (manager == null) {
-                this.modCraftingRecipes = java.util.Collections.emptyList();
-                this.filteredCraftingRecipes = java.util.Collections.emptyList();
-                return;
-            }
-            
-            var recipes = manager.getAllRecipesFor(RecipeType.CRAFTING);
-            java.util.List<Recipe<?>> modList = new java.util.ArrayList<>();
-            for (net.minecraft.world.item.crafting.RecipeHolder<net.minecraft.world.item.crafting.CraftingRecipe> holder : recipes) {
-                var id = holder.id();
-                if (id == null || !IndexerMod.MOD_ID.equals(id.getNamespace())) {
-                    continue;
-                }
-                Recipe<?> recipe = holder.value();
-                if (recipe != null) {
-                    modList.add(recipe);
-                }
-            }
-            this.modCraftingRecipes = modList;
-            this.filteredCraftingRecipes = modList;
-        } catch (Exception e) {
-            this.modCraftingRecipes = java.util.Collections.emptyList();
-            this.filteredCraftingRecipes = java.util.Collections.emptyList();
-        }
-    }
-    private void applyCraftingFilter(String query) {
-        if (query == null) query = "";
-        String q = query.trim().toLowerCase();
-        if (q.isEmpty()) {
-            this.filteredCraftingRecipes = this.modCraftingRecipes;
-        } else {
-            java.util.List<Recipe<?>> filtered = new java.util.ArrayList<>();
-            for (Recipe<?> recipe : this.modCraftingRecipes) {
-                ItemStack result = recipe.getResultItem(this.minecraft.level.registryAccess());
-                String name = I18n.get(result.getDescriptionId()).toLowerCase();
-                if (name.contains(q)) {
-                    filtered.add(recipe);
-                }
-            }
-            this.filteredCraftingRecipes = filtered;
-        }
-        this.craftingPage = 0;
-        updateButtonStates();
-    }
-    private void renderCraftingList(GuiGraphics g, int leftPos, int topPos, int mouseX, int mouseY) {
-        String title = net.minecraft.client.resources.language.I18n.get("gui.indexer.manual.crafting");
-        int centerX = this.width / 2;
-        g.drawString(this.font, title, centerX - (this.font.width(title) / 2), topPos + 12, 0xFFFFFF, false);
-        this.searchBox.render(g, mouseX, mouseY, 0f);
-        
-        if (this.filteredCraftingRecipes.isEmpty()) {
-            String noRecipes = net.minecraft.client.resources.language.I18n.get("gui.indexer.manual.no_crafting");
-            int tx = centerX - (this.font.width(noRecipes) / 2);
-            int ty = topPos + SCREEN_HEIGHT / 2 - 10;
-            g.drawString(this.font, noRecipes, tx, ty, 0xAAAAAA, false);
-            String checkBook = net.minecraft.client.resources.language.I18n.get("gui.indexer.manual.no_crafting_hint");
-            int tx2 = centerX - (this.font.width(checkBook) / 2);
-            g.drawString(this.font, checkBook, tx2, ty + 12, 0x666666, false);
-            return;
-        }
-        
-        int startIndex = craftingPage * recipesPerPage;
-        int endIndex = Math.min(startIndex + recipesPerPage, filteredCraftingRecipes.size());
-
-        int baseY = topPos + 60;
-        int columnWidth = (SCREEN_WIDTH - 60) / 2; // dos columnas dentro del marco
-        int columnGap = 20;
-        int rowHeight = 24 + (3 * 18) + 12; // nombre/icono + grid 3x3 + margen
-
-        for (int i = startIndex; i < endIndex; i++) {
-            int localIndex = i - startIndex;
-            int col = localIndex % 2;
-            int row = localIndex / 2;
-            int baseX = leftPos + 20 + col * (columnWidth + columnGap);
-            int y = baseY + row * rowHeight;
-
-            Recipe<?> recipe = filteredCraftingRecipes.get(i);
-            ItemStack result = recipe.getResultItem(this.minecraft.level.registryAccess());
-
-            // icono y nombre con recorte si es demasiado largo
-            g.renderItem(result, baseX, y);
-            String name = I18n.get(result.getDescriptionId());
-            int nameMaxWidth = columnWidth - 26; // margen por icono y separación
-            String shownName = ellipsize(name, nameMaxWidth);
-            g.drawString(this.font, shownName, baseX + 22, y + 6, 0xFFFFFF, false);
-
-            // grid bajo el nombre
-            int gridX = baseX;
-            int gridY = y + 24;
-            renderRecipeGrid(g, recipe, gridX, gridY);
-        }
-        
-        // Mostrar página crafteos
-        String pageText = (filteredCraftingRecipes.isEmpty() ? 0 : (craftingPage + 1)) + "/" + Math.max(1, (int)Math.ceil((double)filteredCraftingRecipes.size() / recipesPerPage));
-        g.drawString(this.font, pageText, centerX - (this.font.width(pageText) / 2), topPos + SCREEN_HEIGHT - 15, 0xFFFFFF, false);
-    }
-    private void renderRecipeGrid(GuiGraphics g, Recipe<?> recipe, int gridX, int gridY) {
-        // Siempre dibujar un grid 3x3 manteniendo huecos vacíos
-        if (recipe instanceof ShapedRecipe shaped) {
-            int w = shaped.getWidth();
-            int h = shaped.getHeight();
-            java.util.List<Ingredient> ing = shaped.getIngredients();
-            int offsetX = (3 - Math.min(3, w)) / 2;
-            int offsetY = (3 - Math.min(3, h)) / 2;
-            for (int r = 0; r < 3; r++) {
-                for (int c = 0; c < 3; c++) {
-                    int slotX = gridX + c * 18;
-                    int slotY = gridY + r * 18;
-                    boolean inside = (c >= offsetX && c < offsetX + Math.min(3, w)) && (r >= offsetY && r < offsetY + Math.min(3, h));
-                    if (inside) {
-                        int rr = r - offsetY;
-                        int cc = c - offsetX;
-                        int idx = rr * w + cc;
-                        ItemStack stack = ItemStack.EMPTY;
-                        if (idx >= 0 && idx < ing.size()) {
-                            ItemStack[] stacks = ing.get(idx).getItems();
-                            if (stacks.length > 0) stack = stacks[0];
-                        }
-                        if (!stack.isEmpty()) {
-                            g.renderItem(stack, slotX, slotY);
-                        } else {
-                            drawEmptySlot(g, slotX, slotY);
-                        }
-                    } else {
-                        drawEmptySlot(g, slotX, slotY);
-                    }
-                }
-            }
-        } else {
-            // Shapeless o genérico: colocar en orden y rellenar el resto con vacíos
-            java.util.List<Ingredient> ing = recipe.getIngredients();
-            int count = Math.min(9, ing.size());
-            for (int idx = 0; idx < 9; idx++) {
-                int c = idx % 3;
-                int r = idx / 3;
-                int slotX = gridX + c * 18;
-                int slotY = gridY + r * 18;
-                if (idx < count) {
-                    ItemStack[] stacks = ing.get(idx).getItems();
-                    ItemStack stack = stacks.length > 0 ? stacks[0] : ItemStack.EMPTY;
-                    if (!stack.isEmpty()) {
-                        g.renderItem(stack, slotX, slotY);
-                    } else {
-                        drawEmptySlot(g, slotX, slotY);
-                    }
-                } else {
-                    drawEmptySlot(g, slotX, slotY);
-                }
-            }
-        }
-    }
-
-    private void drawEmptySlot(GuiGraphics g, int x, int y) {
-        // Simple slot placeholder para mantener la forma
-        g.fill(x - 1, y - 1, x + 17, y + 17, 0xFF1A1A1A);
-        g.fill(x, y, x + 16, y + 16, 0xFF2D2D30);
-    }
-
-    private String ellipsize(String text, int maxWidth) {
-        if (this.font.width(text) <= maxWidth) return text;
-        String ell = "...";
-        int ellW = this.font.width(ell);
-        int target = Math.max(0, maxWidth - ellW);
-        int cut = Math.max(0, text.length());
-        while (cut > 0 && this.font.width(text.substring(0, cut)) > target) {
-            cut--;
-        }
-        return (cut <= 0 ? ell : text.substring(0, cut) + ell);
     }
 }

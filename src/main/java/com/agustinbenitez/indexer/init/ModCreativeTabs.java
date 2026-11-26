@@ -2,7 +2,7 @@ package com.agustinbenitez.indexer.init;
 
 import com.agustinbenitez.indexer.IndexerMod;
 
-import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -13,7 +13,7 @@ public class ModCreativeTabs {
 
     public static final CreativeModeTab INDEXER_TAB = Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB,
             IndexerMod.id("indexer_tab"),
-            FabricItemGroup.builder()
+            FabricCreativeModeTab.builder()
                     .icon(() -> new ItemStack(ModItems.INDEXER_CONTROLLER_ITEM))
                     .title(Component.translatable("itemGroup.indexer"))
                     .displayItems((parameters, output) -> {

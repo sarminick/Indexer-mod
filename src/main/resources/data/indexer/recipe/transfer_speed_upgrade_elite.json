@@ -6,16 +6,11 @@
     "NNN"
   ],
   "key": {
-    "N": {
-      "item": "minecraft:netherite_scrap"
-    },
-    "U": {
-      "item": "indexer:transfer_speed_upgrade_advanced"
-    }
+    "N": "minecraft:netherite_scrap",
+    "U": "indexer:transfer_speed_upgrade_advanced"
   },
   "result": {
     "id": "indexer:transfer_speed_upgrade_elite",
     "count": 1
   }
 }
-
