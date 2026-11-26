@@ -165,5 +165,21 @@
   "gui.indexer.controller.top_stock": "Mayor Stock",
   "gui.indexer.controller.efficiency": "Eficiencia",
   "gui.indexer.controller.avg_fill": "Llenado Promedio",
-  "gui.indexer.controller.network_stats": "Estadísticas de Red"
+  "gui.indexer.controller.network_stats": "Estadísticas de Red",
+  "item.indexer.indexer_pipe.tooltip": "Shift + clic derecho sobre un bloque sólido para empotrarla",
+  "item.indexer.indexer_pipe.tooltip_extract": "Shift + clic derecho con la mano vacía para sacarla del bloque",
+  "gui.indexer.manual.pipes.title": "Tuberías Ocultas",
+  "gui.indexer.manual.pipes.subtitle": "Oculta tuberías dentro de paredes y suelos",
+  "gui.indexer.manual.pipes.embed.title": "Empotrar en pared",
+  "gui.indexer.manual.pipes.embed.desc": "Shift + clic der. en bloque sólido con Tubería.",
+  "gui.indexer.manual.pipes.cover.title": "Revestir tubería",
+  "gui.indexer.manual.pipes.cover.desc": "Shift + clic der. en tubería con bloque sólido.",
+  "gui.indexer.manual.pipes.valid_note": "Solo bloques sólidos (sin cofres, losas ni vidrio)",
+  "gui.indexer.manual.pipes.controls_title": "Tuberías Ocultas: Uso",
+  "gui.indexer.manual.pipes.extract.title": "Sacar solo la tubería",
+  "gui.indexer.manual.pipes.extract.desc": "Shift + clic der. con mano vacía. Deja la pared.",
+  "gui.indexer.manual.pipes.mine.title": "Picar normalmente",
+  "gui.indexer.manual.pipes.mine.desc": "Rompe bloque y tubería (usa su herramienta).",
+  "gui.indexer.manual.pipes.xray.title": "Ver tuberías ocultas",
+  "gui.indexer.manual.pipes.xray.desc": "Sostén una Tubería para resaltarlas (16 bloq.)."
 }

@@ -6,6 +6,7 @@ import com.agustinbenitez.indexer.block.entity.ExtractorBlockEntity;
 import com.agustinbenitez.indexer.block.entity.IndexerControllerBlockEntity;
 import com.agustinbenitez.indexer.block.entity.IndexerConnectorBlockEntity;
 import com.agustinbenitez.indexer.block.entity.IndexerManagerBlockEntity;
+import com.agustinbenitez.indexer.block.entity.IndexerPipeBlockEntity;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.minecraft.core.Registry;
@@ -33,6 +34,10 @@ public class ModBlockEntities {
     // Entidad de bloque para el Manager
     public static final BlockEntityType<IndexerManagerBlockEntity> INDEXER_MANAGER = register("indexer_manager",
             FabricBlockEntityTypeBuilder.create(IndexerManagerBlockEntity::new, ModBlocks.INDEXER_MANAGER).build());
+
+    // Entidad de bloque para la tubería (camuflaje)
+    public static final BlockEntityType<IndexerPipeBlockEntity> INDEXER_PIPE = register("indexer_pipe",
+            FabricBlockEntityTypeBuilder.create(IndexerPipeBlockEntity::new, ModBlocks.INDEXER_PIPE).build());
 
     private static <T extends BlockEntityType<?>> T register(String name, T blockEntityType) {
         return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, IndexerMod.id(name), blockEntityType);

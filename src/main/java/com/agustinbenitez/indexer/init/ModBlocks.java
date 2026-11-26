@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.SoundType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
 
 import java.util.function.Function;
 
@@ -30,9 +31,12 @@ public class ModBlocks {
             BlockBehaviour.Properties.of()
                     .mapColor(MapColor.METAL)
                     .instrument(NoteBlockInstrument.IRON_XYLOPHONE)
-                    .requiresCorrectToolForDrops()
                     .strength(0.2f, 0.1f)
-                    .sound(SoundType.METAL));
+                    .sound(SoundType.METAL)
+                    .pushReaction(PushReaction.BLOCK)
+                    .isViewBlocking((state, level, pos) -> state.getValue(IndexerPipeBlock.DISGUISED))
+                    .isSuffocating((state, level, pos) -> state.getValue(IndexerPipeBlock.DISGUISED))
+                    .isRedstoneConductor((state, level, pos) -> state.getValue(IndexerPipeBlock.DISGUISED)));
 
     public static final Block INDEXER_CONNECTOR = register("indexer_connector",
             IndexerConnectorBlock::new,

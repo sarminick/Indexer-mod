@@ -176,5 +176,21 @@
   "gui.indexer.controller.top_stock": "Top Stock",
   "gui.indexer.controller.efficiency": "Efficiency",
   "gui.indexer.controller.avg_fill": "Avg Fill",
-  "gui.indexer.controller.network_stats": "Network Stats"
+  "gui.indexer.controller.network_stats": "Network Stats",
+  "item.indexer.indexer_pipe.tooltip": "Shift-right-click a solid block to embed inside it",
+  "item.indexer.indexer_pipe.tooltip_extract": "Shift-right-click with empty hand to extract from a block",
+  "gui.indexer.manual.pipes.title": "Hidden Pipes",
+  "gui.indexer.manual.pipes.subtitle": "Hide pipes inside solid walls & floors",
+  "gui.indexer.manual.pipes.embed.title": "Embed in Wall",
+  "gui.indexer.manual.pipes.embed.desc": "Shift + Right-Click a solid block holding a Pipe.",
+  "gui.indexer.manual.pipes.cover.title": "Cover Exposed Pipe",
+  "gui.indexer.manual.pipes.cover.desc": "Shift + Right-Click a pipe holding a solid block.",
+  "gui.indexer.manual.pipes.valid_note": "Full opaque blocks only (no chests/slabs/glass)",
+  "gui.indexer.manual.pipes.controls_title": "Hidden Pipes: Controls",
+  "gui.indexer.manual.pipes.extract.title": "Extract Pipe Only",
+  "gui.indexer.manual.pipes.extract.desc": "Shift + Right-Click with empty hand. Keeps wall.",
+  "gui.indexer.manual.pipes.mine.title": "Mine Normally",
+  "gui.indexer.manual.pipes.mine.desc": "Breaks block and pipe (uses block's tool).",
+  "gui.indexer.manual.pipes.xray.title": "Locate Hidden Pipes",
+  "gui.indexer.manual.pipes.xray.desc": "Hold a Pipe to highlight hidden pipes (16 blocks)."
 }

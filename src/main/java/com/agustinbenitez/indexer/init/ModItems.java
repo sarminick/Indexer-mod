@@ -21,7 +21,7 @@ public class ModItems {
             ModBlocks.INDEXER_CONTROLLER, IndexerControllerItem::new);
 
     public static final Item INDEXER_PIPE_ITEM = registerBlockItem("indexer_pipe",
-            ModBlocks.INDEXER_PIPE, BlockItem::new);
+            ModBlocks.INDEXER_PIPE, IndexerPipeItem::new);
 
     public static final Item INDEXER_CONNECTOR_ITEM = registerBlockItem("indexer_connector",
             ModBlocks.INDEXER_CONNECTOR, IndexerConnectorItem::new);

@@ -1,5 +1,6 @@
 package com.agustinbenitez.indexer;
 
+import com.agustinbenitez.indexer.block.IndexerPipeBlock;
 import com.agustinbenitez.indexer.init.ModBlocks;
 import com.agustinbenitez.indexer.init.ModItems;
 import com.agustinbenitez.indexer.init.ModCreativeTabs;
@@ -8,6 +9,7 @@ import com.agustinbenitez.indexer.init.ModMenuTypes;
 import com.agustinbenitez.indexer.network.ModNetworking;
 
 import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.resources.Identifier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,9 @@ public class IndexerMod implements ModInitializer {
         
         // Register networking
         ModNetworking.register();
+
+        // Register embedded/camouflaged pipe interactions
+        UseBlockCallback.EVENT.register(IndexerPipeBlock::handleUseBlock);
     }
 
     public static Identifier id(String path) {

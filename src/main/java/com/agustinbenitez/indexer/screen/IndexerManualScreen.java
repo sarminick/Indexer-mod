@@ -1,6 +1,7 @@
 package com.agustinbenitez.indexer.screen;
 
 import com.agustinbenitez.indexer.IndexerMod;
+import com.agustinbenitez.indexer.init.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
@@ -10,7 +11,12 @@ import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Util;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.List;
 
 /**
  * Pantalla GUI para el manual del Indexer.
@@ -35,11 +41,18 @@ public class IndexerManualScreen extends Screen {
     private Button wikiButton;
     
     // Estado de la pantalla
+    private static final int IMAGE_PAGE_COUNT = 13;
     private int currentPage = 0;
-    private final int totalPages = 13; // Número total de páginas disponibles
-    
+    private final int totalPages = IMAGE_PAGE_COUNT + 2; // 13 páginas de imagen + 2 páginas de tuberías ocultas
+
     // Recursos para las imágenes de cada página
-    private final Identifier[] pageImages = new Identifier[totalPages];
+    private final Identifier[] pageImages = new Identifier[IMAGE_PAGE_COUNT];
+
+    // Iconos reutilizables para páginas programáticas del manual (instanciados por pantalla)
+    private final ItemStack pipeIcon = new ItemStack(ModItems.INDEXER_PIPE_ITEM);
+    private final ItemStack stoneBricksIcon = new ItemStack(Items.STONE_BRICKS);
+    private final ItemStack oakPlanksIcon = new ItemStack(Items.OAK_PLANKS);
+    private final ItemStack pickaxeIcon = new ItemStack(Items.IRON_PICKAXE);
     
     // Estados de vista
     private enum ViewMode { MENU, TUTORIAL }
@@ -91,7 +104,7 @@ public class IndexerManualScreen extends Screen {
         super(Component.translatable("item.indexer.indexer_manual"));
         
         // Initialize page images
-        for (int i = 0; i < totalPages; i++) {
+        for (int i = 0; i < IMAGE_PAGE_COUNT; i++) {
             pageImages[i] = Identifier.fromNamespaceAndPath(IndexerMod.MOD_ID, "textures/gui/manual/manual" + (i + 1) + ".png");
         }
         this.splashEndMillis = System.currentTimeMillis() + 1000L;
@@ -199,10 +212,16 @@ public class IndexerManualScreen extends Screen {
             case TUTORIAL -> {
                 String pageText = (currentPage + 1) + "/" + totalPages;
                 guiGraphics.text(this.font, pageText, centerX - (this.font.width(pageText) / 2), topPos + SCREEN_HEIGHT - 15, 0xFFFFFFFF, false);
-                try {
-                    guiGraphics.blit(RenderPipelines.GUI_TEXTURED, pageImages[currentPage], leftPos + 28, topPos + 30, 0.0f, 0.0f, 200, 120, 200, 120);
-                } catch (Exception e) {
-                    guiGraphics.text(this.font, I18n.get("gui.indexer.manual.error_image"), leftPos + 28, topPos + 70, 0xFFFF0000, false);
+                if (currentPage < IMAGE_PAGE_COUNT) {
+                    try {
+                        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, pageImages[currentPage], leftPos + 28, topPos + 30, 0.0f, 0.0f, 200, 120, 200, 120);
+                    } catch (Exception e) {
+                        guiGraphics.text(this.font, I18n.get("gui.indexer.manual.error_image"), leftPos + 28, topPos + 70, 0xFFFF0000, false);
+                    }
+                } else if (currentPage == IMAGE_PAGE_COUNT) {
+                    renderHiddenPipesOverviewPage(guiGraphics, leftPos, topPos, centerX);
+                } else {
+                    renderHiddenPipesControlsPage(guiGraphics, leftPos, topPos, centerX);
                 }
             }
         }
@@ -299,5 +318,87 @@ public class IndexerManualScreen extends Screen {
         this.tutorialButton.visible = isMenu;
         this.wikiButton.visible = isMenu;
         updateButtonStates();
+    }
+
+    // ---- Páginas ilustradas de Tuberías Ocultas ----
+    private void renderHiddenPipesOverviewPage(GuiGraphicsExtractor guiGraphics, int leftPos, int topPos, int centerX) {
+        guiGraphics.centeredText(this.font, Component.translatable("gui.indexer.manual.pipes.title"), centerX, topPos + 11, 0xFF38D6FF);
+        guiGraphics.centeredText(this.font, Component.translatable("gui.indexer.manual.pipes.subtitle"), centerX, topPos + 27, 0xFFBBBBBB);
+
+        int cardX = leftPos + 16;
+        renderOverviewCard(guiGraphics, cardX, topPos + 40, pipeIcon, stoneBricksIcon, stoneBricksIcon,
+                "gui.indexer.manual.pipes.embed.title", "gui.indexer.manual.pipes.embed.desc");
+        renderOverviewCard(guiGraphics, cardX, topPos + 89, oakPlanksIcon, pipeIcon, oakPlanksIcon,
+                "gui.indexer.manual.pipes.cover.title", "gui.indexer.manual.pipes.cover.desc");
+
+        guiGraphics.centeredText(this.font, Component.translatable("gui.indexer.manual.pipes.valid_note"), centerX, topPos + 138, 0xFF88A0B5);
+    }
+
+    private void renderHiddenPipesControlsPage(GuiGraphicsExtractor guiGraphics, int leftPos, int topPos, int centerX) {
+        guiGraphics.centeredText(this.font, Component.translatable("gui.indexer.manual.pipes.controls_title"), centerX, topPos + 11, 0xFF38D6FF);
+
+        int cardX = leftPos + 16;
+        renderControlCard(guiGraphics, cardX, topPos + 27, stoneBricksIcon, true, pipeIcon, false,
+                "gui.indexer.manual.pipes.extract.title", "gui.indexer.manual.pipes.extract.desc");
+        renderControlCard(guiGraphics, cardX, topPos + 67, pickaxeIcon, false, stoneBricksIcon, false,
+                "gui.indexer.manual.pipes.mine.title", "gui.indexer.manual.pipes.mine.desc");
+        renderControlCard(guiGraphics, cardX, topPos + 107, pipeIcon, false, stoneBricksIcon, true,
+                "gui.indexer.manual.pipes.xray.title", "gui.indexer.manual.pipes.xray.desc");
+    }
+
+    private void renderOverviewCard(GuiGraphicsExtractor guiGraphics, int x, int y,
+                                    ItemStack firstIcon, ItemStack secondIcon, ItemStack resultBlockIcon,
+                                    String titleKey, String descKey) {
+        drawCard(guiGraphics, x, y, 239, 44);
+        int iconY = y + 14;
+        guiGraphics.item(firstIcon, x + 6, iconY);
+        guiGraphics.text(this.font, "+", x + 25, y + 18, 0xFFAAAAAA, false);
+        guiGraphics.item(secondIcon, x + 33, iconY);
+        guiGraphics.text(this.font, "->", x + 51, y + 18, 0xFF38D6FF, false);
+        drawDisguisedIcon(guiGraphics, resultBlockIcon, x + 63, iconY);
+
+        guiGraphics.text(this.font, Component.translatable(titleKey), x + 86, y + 6, 0xFF38D6FF, false);
+        drawWrappedText(guiGraphics, Component.translatable(descKey), x + 86, y + 17, 147, 3, 0xFFDDDDDD);
+    }
+
+    private void renderControlCard(GuiGraphicsExtractor guiGraphics, int x, int y,
+                                   ItemStack leftIcon, boolean disguiseLeft,
+                                   ItemStack rightIcon, boolean disguiseRight,
+                                   String titleKey, String descKey) {
+        drawCard(guiGraphics, x, y, 239, 36);
+        int iconY = y + 10;
+        if (disguiseLeft) {
+            drawDisguisedIcon(guiGraphics, leftIcon, x + 8, iconY);
+        } else {
+            guiGraphics.item(leftIcon, x + 8, iconY);
+        }
+        guiGraphics.text(this.font, "->", x + 28, y + 14, 0xFF38D6FF, false);
+        if (disguiseRight) {
+            drawDisguisedIcon(guiGraphics, rightIcon, x + 41, iconY);
+        } else {
+            guiGraphics.item(rightIcon, x + 41, iconY);
+        }
+
+        guiGraphics.text(this.font, Component.translatable(titleKey), x + 64, y + 4, 0xFF38D6FF, false);
+        drawWrappedText(guiGraphics, Component.translatable(descKey), x + 64, y + 15, 169, 2, 0xFFDDDDDD);
+    }
+
+    private void drawCard(GuiGraphicsExtractor guiGraphics, int x, int y, int width, int height) {
+        guiGraphics.fill(x, y, x + width, y + height, 0xFF14181F);
+        guiGraphics.outline(x, y, width, height, 0xFF2B3542);
+    }
+
+    private void drawDisguisedIcon(GuiGraphicsExtractor guiGraphics, ItemStack blockIcon, int x, int y) {
+        guiGraphics.item(blockIcon, x, y);
+        guiGraphics.outline(x - 1, y - 1, 18, 18, 0xFF38D6FF);
+    }
+
+    private void drawWrappedText(GuiGraphicsExtractor guiGraphics, Component text, int x, int y,
+                                 int maxWidth, int maxLines, int color) {
+        List<FormattedCharSequence> lines = this.font.split(text, maxWidth);
+        int count = Math.min(lines.size(), maxLines);
+        for (int i = 0; i < count; i++) {
+            guiGraphics.text(this.font, lines.get(i), x, y + i * 9, color, false);
+        }
     }
 }
